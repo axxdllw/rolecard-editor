@@ -3,6 +3,8 @@
  */
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { NameGender, NameStyle } from '@/core/card/names'
+import { DEFAULT_PROFILE_SECTIONS } from '@/core/card/profile'
 import { DEFAULT_SCAN_SETTINGS, type ScanSettings } from '@/core/lorebook/activate'
 
 export type LibrarySort = 'updatedAt' | 'createdAt' | 'name'
@@ -34,6 +36,11 @@ interface SettingsState {
   promptPreviewMode: 'constant' | 'all' | 'simulate'
   /** 世界书触发模拟的扫描设置（对照酒馆的世界书全局设置） */
   scanSettings: ScanSettings
+  /** 新建卡快速设定上次勾选的栏目 */
+  profileSections: string[]
+  /** 随机起名上次用的风格和性别 */
+  nameStyle: NameStyle
+  nameGender: NameGender
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void
 }
 
@@ -50,6 +57,9 @@ export const useSettings = create<SettingsState>()(
       sidePanelTab: 'render',
       promptPreviewMode: 'constant',
       scanSettings: DEFAULT_SCAN_SETTINGS,
+      profileSections: DEFAULT_PROFILE_SECTIONS,
+      nameStyle: 'modern',
+      nameGender: 'female',
       set: (patch) => set(patch),
     }),
     { name: 'rce-settings' },

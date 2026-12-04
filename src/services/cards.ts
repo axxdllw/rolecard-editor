@@ -170,15 +170,16 @@ export async function createCard(
   return record.id
 }
 
-/** 用 AI 生成的草稿新建一张卡：先按描述写法建空卡，再写入勾选的草稿项 */
+/** 用 AI 生成的草稿新建一张卡：先按描述写法（或快速设定生成的描述）建空卡，再写入勾选的草稿项 */
 export async function createCardFromDraft(
   name: string,
   templateId: DescriptionTemplate['id'],
   avatar: Blob | null,
   draft: DraftCard,
   fields: ReadonlySet<DraftFieldKey>,
+  descriptionOverride?: string,
 ): Promise<string> {
-  const card = createEmptyCard(name, templateId)
+  const card = createEmptyCard(name, templateId, descriptionOverride)
   applyDraftToCard(card, draft, fields)
   syncLegacyMirror(card)
   const record = newRecord(card, avatar, { sourceFormat: 'new' })

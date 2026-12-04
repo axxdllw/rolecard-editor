@@ -21,6 +21,8 @@ export interface DraftCardInput {
   withLorebook: boolean
   /** 其他要求：文风、篇幅、语言等 */
   instruction?: string
+  /** 作者在快速设定里已经定好的内容（“栏目 · 字段：值”），必须采用 */
+  fixed?: string
 }
 
 export interface DraftCard {
@@ -85,8 +87,11 @@ function schemaText(input: DraftCardInput): string {
 }
 
 export function buildDraftCardRequest(input: DraftCardInput): { system: string; messages: AiMessage[]; json: true } {
-  const parts: string[] = [`# 设定概要\n${input.concept.trim()}`]
+  const parts: string[] = [`# 设定概要\n${input.concept.trim() || '（没有额外概要，按下面已定的设定发挥）'}`]
   if (input.name?.trim()) parts.push(`# 角色名\n${input.name.trim()}（必须使用这个名字）`)
+  if (input.fixed?.trim()) {
+    parts.push(`# 作者已经定好的设定\n下面这些必须采用并写进 description，可以展开描写，但不要改掉或写出矛盾；没写到的由你补全：\n${input.fixed.trim()}`)
+  }
   parts.push(
     `# 描述的写法：${input.style.label}${input.style.skeleton?.trim() ? `\n参考下面的骨架组织 description（可以增加小节）：\n${input.style.skeleton.trim()}` : ''}`,
   )

@@ -22,6 +22,8 @@ export interface AiDraftSectionProps {
   /** 用户在上面填的角色名，可以为空 */
   name: string
   style: { label: string; skeleton?: string }
+  /** 快速设定里已经填好的内容，AI 必须采用 */
+  fixed?: string
   busy: boolean
   onCreate: (draft: DraftCard, fields: ReadonlySet<DraftFieldKey>) => void
 }
@@ -44,7 +46,7 @@ function summary(draft: DraftCard, key: DraftFieldKey): string {
   return text.length > 40 ? `${text.slice(0, 40)}…` : text
 }
 
-export function AiDraftSection({ name, style, busy, onCreate }: AiDraftSectionProps) {
+export function AiDraftSection({ name, style, fixed, busy, onCreate }: AiDraftSectionProps) {
   const profile = useActiveAiProfile()
   const [concept, setConcept] = useState('')
   const [greetings, setGreetings] = useState(3)
@@ -71,8 +73,8 @@ export function AiDraftSection({ name, style, busy, onCreate }: AiDraftSectionPr
   }
 
   const generate = async () => {
-    if (!concept.trim()) {
-      setError('先写一句设定')
+    if (!concept.trim() && !fixed?.trim()) {
+      setError('先写一句设定，或者在快速设定里填几项')
       return
     }
     abort.current?.abort()
@@ -83,7 +85,7 @@ export function AiDraftSection({ name, style, busy, onCreate }: AiDraftSectionPr
     setError(null)
     setDraft(null)
     try {
-      const request = buildDraftCardRequest({ concept, name, style, greetings, withLorebook, instruction })
+      const request = buildDraftCardRequest({ concept, name, style, greetings, withLorebook, instruction, fixed })
       const result = await streamChat(profile, { ...request, signal: controller.signal, onText: (_d, full) => setReceived(full.length) })
       const parsed = parseDraftCard(result.text)
       setDraft(parsed)
@@ -108,7 +110,7 @@ export function AiDraftSection({ name, style, busy, onCreate }: AiDraftSectionPr
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="ai-concept">一句话设定</Label>
+        <Label htmlFor="ai-concept">一句话设定{fixed?.trim() ? '（快速设定里填好的内容会一起交给 AI，这里可以不填）' : ''}</Label>
         <Textarea
           id="ai-concept"
           value={concept}
