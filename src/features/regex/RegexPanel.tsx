@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, PlusIcon, Trash2Icon, UploadIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, PlusIcon, Trash2Icon, UploadIcon, WandSparklesIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { confirm } from '@/components/confirm'
@@ -15,6 +15,7 @@ import type { JsonObject } from '@/core/card/types'
 import {
   createRegexScript,
   findRegexMatches,
+  firstMatchGroups,
   parseRegexJson,
   PLACEMENT_OPTIONS,
   runRegexScript,
@@ -27,8 +28,18 @@ import { FieldLabel } from '@/features/editor/fields'
 import { downloadBlob, pickFiles, safeFileName } from '@/lib/files'
 import { useSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
+import { RegexFromSampleDialog, type SampleRegexApply } from './RegexFromSampleDialog'
 
 const EMPTY: RegexScript[] = []
+
+/**
+ * 测试结果按 HTML 显示时的页面：iframe 不给 allow-same-origin，脚本碰不到编辑器的数据。
+ * 正文里的换行转成 <br>，紧挨着标签的换行不转，免得 HTML 模板里多出空行。
+ */
+function htmlDocument(body: string): string {
+  const html = body.replace(/(?<!>)\n(?!\s*<)/g, '<br>')
+  return `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:8px;font:14px/1.6 system-ui,sans-serif;color:#222;word-break:break-word}@media(prefers-color-scheme:dark){body{color:#ddd}}</style></head><body>${html}</body></html>`
+}
 
 function editScripts(recipe: (list: RegexScript[]) => void, label: string, key?: string) {
   updateCard((d) => {
@@ -42,23 +53,44 @@ function TestPanel({ script }: { script: RegexScript }) {
   const charName = useCardPath<string>(['data', 'name'], '')
   const userName = useSettings((s) => s.previewUserName)
   const [input, setInput] = useState('')
+  const [asHtml, setAsHtml] = useState(false)
   const ctx = useMemo(() => ({ char: charName, user: userName }), [charName, userName])
   const matches = useMemo(() => findRegexMatches({ ...script, disabled: false }, input, ctx), [script, input, ctx])
   const output = useMemo(() => runRegexScript({ ...script, disabled: false }, input, ctx), [script, input, ctx])
+  const groups = useMemo(() => firstMatchGroups({ ...script, disabled: false }, input, ctx), [script, input, ctx])
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-3">
-      <Label>实时测试</Label>
+      <div className="flex items-center gap-2">
+        <Label className="flex-1">实时测试</Label>
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title="简单渲染替换结果；带脚本的美化界面请用顶部的“渲染预览”看完整效果">
+          <Switch checked={asHtml} onCheckedChange={setAsHtml} />
+          按 HTML 显示
+        </label>
+      </div>
       <Textarea rows={4} placeholder="粘贴一段 AI 回复或用户输入，看替换效果" value={input} onChange={(e) => setInput(e.target.value)} />
       <div className="text-xs text-muted-foreground">
         命中 {matches.length} 处{script.disabled ? '（脚本已禁用，这里仍按启用测试）' : ''}
       </div>
-      <pre className="max-h-64 overflow-auto rounded-md border bg-background p-2 text-xs whitespace-pre-wrap">{output || ' '}</pre>
+      {groups && groups.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 text-xs" title="第一处命中的分组，替换里用 $1、$2 引用">
+          {groups.map((g, i) => (
+            <span key={i} className="max-w-full truncate rounded bg-background px-1.5 py-0.5">
+              <span className="font-mono text-sky-700 dark:text-sky-300">${i + 1}</span> {g || <span className="text-muted-foreground">（空）</span>}
+            </span>
+          ))}
+        </div>
+      )}
+      {asHtml ? (
+        <iframe title="替换结果" sandbox="allow-scripts" srcDoc={htmlDocument(output)} className="h-64 w-full resize-y rounded-md border bg-background" />
+      ) : (
+        <pre className="max-h-64 overflow-auto rounded-md border bg-background p-2 text-xs whitespace-pre-wrap">{output || ' '}</pre>
+      )}
     </div>
   )
 }
 
-function ScriptDetail({ script, index }: { script: RegexScript; index: number }) {
+function ScriptDetail({ script, index, onFromSample }: { script: RegexScript; index: number; onFromSample: () => void }) {
   const set = (label: string, fn: (s: RegexScript) => void, field?: string) =>
     editScripts((list) => fn(list[index]), label, field ? `regex.${script.id}.${field}` : undefined)
   const error = script.findRegex ? validateFindRegex(script.findRegex) : null
@@ -75,7 +107,15 @@ function ScriptDetail({ script, index }: { script: RegexScript; index: number })
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <FieldLabel label="查找正则" hint="格式 /pattern/flags，例如 /<status>([\s\S]*?)<\/status>/g" />
+        <FieldLabel
+          label="查找正则"
+          hint="格式 /pattern/flags，例如 /<status>([\s\S]*?)<\/status>/g"
+          extra={
+            <Button variant="ghost" size="xs" onClick={onFromSample}>
+              <WandSparklesIcon /> 从示例生成
+            </Button>
+          }
+        />
         <Input
           className={cn('font-mono text-xs', error && 'border-destructive')}
           value={script.findRegex ?? ''}
@@ -174,6 +214,7 @@ export function RegexPanel({ focus }: { focus?: { index: number; nonce: number }
   })
   const [activeId, setActiveId] = useState<string | null>(null)
   const [focusNonce, setFocusNonce] = useState<number | null>(null)
+  const [sampleMode, setSampleMode] = useState<'new' | 'fill' | null>(null)
   if (focus && focus.nonce !== focusNonce) {
     setFocusNonce(focus.nonce)
     const target = scripts[focus.index]
@@ -187,6 +228,22 @@ export function RegexPanel({ focus }: { focus?: { index: number; nonce: number }
     const script = createRegexScript()
     editScripts((list) => void list.push(script), '新建正则')
     setActiveId(script.id)
+  }
+
+  const applySample = (r: SampleRegexApply) => {
+    if (sampleMode === 'fill' && active) {
+      editScripts((list) => {
+        list[index].findRegex = r.findRegex
+        if (r.replaceString !== undefined) list[index].replaceString = r.replaceString
+      }, '从示例生成正则')
+      toast.success('已填入查找正则', { description: '可以按 Ctrl+Z 撤销' })
+      return
+    }
+    // 美化、隐藏状态块一般只改显示，不影响发给模型的内容
+    const script = { ...createRegexScript(r.name), findRegex: r.findRegex, replaceString: r.replaceString ?? '', markdownOnly: true }
+    editScripts((list) => void list.push(script), '从示例生成正则')
+    setActiveId(script.id)
+    toast.success(`已新建正则「${script.scriptName}」`, { description: '默认作用于 AI 输出、只改显示，可以在右边调整' })
   }
 
   const importJson = async () => {
@@ -229,9 +286,12 @@ export function RegexPanel({ focus }: { focus?: { index: number; nonce: number }
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-sm text-muted-foreground">正则脚本按列表顺序依次执行，跟着卡一起导入导出。</p>
+        <p className="min-w-56 flex-1 text-sm text-muted-foreground">正则脚本按列表顺序依次执行，跟着卡一起导入导出。</p>
         <Button variant="outline" onClick={importJson}>
           <UploadIcon /> 导入 JSON
+        </Button>
+        <Button variant="outline" onClick={() => setSampleMode('new')} title="贴一段 AI 回复，标出会变的文字，自动生成正则">
+          <WandSparklesIcon /> 从示例生成
         </Button>
         <Button onClick={add}>
           <PlusIcon /> 新建
@@ -278,11 +338,19 @@ export function RegexPanel({ focus }: { focus?: { index: number; nonce: number }
                   <Trash2Icon />
                 </Button>
               </div>
-              <ScriptDetail key={active.id} script={active} index={index} />
+              <ScriptDetail key={active.id} script={active} index={index} onFromSample={() => setSampleMode('fill')} />
             </div>
           )}
         </div>
       )}
+
+      <RegexFromSampleDialog
+        key={sampleMode ?? 'closed'}
+        open={sampleMode !== null}
+        onOpenChange={(open) => !open && setSampleMode(null)}
+        mode={sampleMode ?? 'new'}
+        onApply={applySample}
+      />
     </div>
   )
 }

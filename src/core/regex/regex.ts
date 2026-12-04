@@ -153,6 +153,14 @@ export function findRegexMatches(
   return out
 }
 
+/** 第一处命中的分组内容（$1、$2…），没有命中返回 null；用于测试面板核对分组 */
+export function firstMatchGroups(script: RegexScript, text: string, ctx: MacroContext): string[] | null {
+  const regex = resolveFindRegex(script, ctx)
+  if (!regex || !text) return null
+  const m = new RegExp(regex.source, regex.flags.replace('g', '').replace('y', '')).exec(text)
+  return m ? m.slice(1).map((g) => g ?? '') : null
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
