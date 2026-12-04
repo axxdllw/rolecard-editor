@@ -8,6 +8,7 @@ import { collectTextSlots, compileQuery, findInSlots, replacementFor, type Searc
 import { useCardDoc } from '@/features/editor/cardDoc'
 import { cn } from '@/lib/utils'
 import { useApply } from './applyPlan'
+import { ConvertTab } from './ConvertTab'
 import { HitList, type PlannedHit } from './HitList'
 import { RenameTab } from './RenameTab'
 
@@ -108,7 +109,7 @@ function FindReplaceTab({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** 快捷修改：改名向导 + 全局查找替换 */
+/** 快捷修改：改名向导 + 全局查找替换 + 简繁转换 */
 export function QuickEditDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [tab, setTab] = useState('rename')
   return (
@@ -122,12 +123,16 @@ export function QuickEditDialog({ open, onOpenChange }: { open: boolean; onOpenC
           <TabsList>
             <TabsTrigger value="rename">改名向导</TabsTrigger>
             <TabsTrigger value="replace">查找替换</TabsTrigger>
+            <TabsTrigger value="convert">简繁转换</TabsTrigger>
           </TabsList>
           <TabsContent value="rename" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
             {open && <RenameTab onDone={() => onOpenChange(false)} />}
           </TabsContent>
           <TabsContent value="replace" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
             {open && <FindReplaceTab onDone={() => onOpenChange(false)} />}
+          </TabsContent>
+          <TabsContent value="convert" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+            {open && <ConvertTab onDone={() => onOpenChange(false)} />}
           </TabsContent>
         </Tabs>
       </DialogContent>
