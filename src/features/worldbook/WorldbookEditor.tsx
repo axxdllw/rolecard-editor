@@ -48,6 +48,7 @@ import { PickLorebookDialog, WrapperDialog } from './dialogs'
 import { EntryDetail } from './EntryDetail'
 import { EntryList, type Row } from './EntryList'
 import { appendEntries, duplicateEntry, editEntries, insertEntry, removeEntries, reorderDisplay } from './ops'
+import { StageTemplateDialog } from './StageTemplateDialog'
 
 type Filter = 'all' | 'constant' | 'keyword' | 'disabled' | 'issues' | `pos-${number}`
 type Sort = 'display' | 'order' | 'tokens' | 'title'
@@ -77,6 +78,7 @@ export function WorldbookEditor({ book, keys, update, mode, libraryId, headerExt
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [lintOpen, setLintOpen] = useState(false)
   const [wrapperOpen, setWrapperOpen] = useState(false)
+  const [stageOpen, setStageOpen] = useState(false)
   const [mergeOpen, setMergeOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [copyKeys, setCopyKeys] = useState<string[] | null>(null)
@@ -369,6 +371,10 @@ export function WorldbookEditor({ book, keys, update, mode, libraryId, headerExt
               <span>包裹标签</span>
               <span className="text-xs text-muted-foreground">用一对 &lt;标签&gt; 把一组条目包起来</span>
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setStageOpen(true)} className="flex-col items-start gap-0">
+              <span>按变量分阶段（EJS）</span>
+              <span className="text-xs text-muted-foreground">按 MVU 变量的值输出不同内容，如好感度分档</span>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setAiOpen(true)} className="flex-col items-start gap-0">
               <span className="flex items-center gap-1">
@@ -523,6 +529,36 @@ export function WorldbookEditor({ book, keys, update, mode, libraryId, headerExt
           toast.success(`已添加 <${o.tag}> 和 </${o.tag}>`)
         }}
       />
+      {stageOpen && (
+        <StageTemplateDialog
+          onOpenChange={setStageOpen}
+          book={book}
+          canInsert={!!activeEntry}
+          onCreate={(title, content) => {
+            let newKey = ''
+            update((d) => {
+              // 常驻：每轮都交给提示词模板判断该输出哪一段
+              newKey = insertEntry(d, createEntry(d.book.entries as LorebookEntry[], { comment: title, content, constant: true, position: 1, order: 100 }))
+            }, { label: '新建分阶段条目' })
+            setFilter('all')
+            setQuery('')
+            setActiveKey(newKey)
+            toast.success(`已新建常驻条目「${title}」`, { description: '酒馆里需要装「提示词模板」插件才会按变量输出' })
+          }}
+          onInsert={(content) => {
+            if (!activeKey) return
+            update(
+              (d) =>
+                editEntries(d, [activeKey], (e) => {
+                  const current = (e.content ?? '').replace(/\n+$/, '')
+                  e.content = current ? `${current}\n${content}` : content
+                }),
+              { label: '插入分阶段内容' },
+            )
+            toast.success('已插到当前条目末尾，可以撤销')
+          }}
+        />
+      )}
       <AiLorebookDialog
         open={aiOpen}
         onOpenChange={setAiOpen}
