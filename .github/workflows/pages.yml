@@ -32,6 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 更新日志从 git 提交记录生成，要拉全部历史
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:

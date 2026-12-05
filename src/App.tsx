@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ConfirmHost } from '@/components/confirm'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { UpdateNotifier } from '@/features/about/UpdateNotifier'
 import { ConflictHost } from '@/features/library/importFlow'
 import LibraryPage from '@/features/library/LibraryPage'
 import { formatBytes } from '@/lib/format'
@@ -85,6 +86,7 @@ export default function App() {
         <Toaster position="top-center" richColors closeButton />
         <ConfirmHost />
         <ConflictHost />
+        <UpdateNotifier />
       </TooltipProvider>
     </HashRouter>
   )

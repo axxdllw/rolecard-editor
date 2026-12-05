@@ -1,12 +1,46 @@
 /// <reference types="vitest/config" />
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { GIT_LOG_FORMAT, parseGitLog } from './src/core/changelog.ts'
 
 // Tauri CLI 跑 beforeDevCommand / beforeBuildCommand 时会带上 TAURI_ENV_* 环境变量
 const isTauri = !!process.env.TAURI_ENV_PLATFORM
+
+function git(args: string[]): string {
+  try {
+    return execFileSync('git', args, { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 版本号和更新日志：构建时读 package.json 和 git 记录。
+ * 没有 git（比如下载的源码包、浅克隆）时提交号为空、日志不全，界面会照常显示版本号。
+ */
+function appInfo(): Plugin {
+  const { version } = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string }
+  const [commit = '', committedAt = ''] = git(['log', '-1', '--format=%h%x1f%ct']).trim().split('\x1f')
+  const changelog = parseGitLog(git(['log', '-n', '500', `--format=${GIT_LOG_FORMAT}`]), 200)
+  const virtualId = 'virtual:changelog'
+  return {
+    name: 'app-info',
+    config: () => ({
+      define: {
+        __APP_VERSION__: JSON.stringify(version),
+        __APP_COMMIT__: JSON.stringify(commit),
+        __APP_COMMITTED_AT__: JSON.stringify(Number(committedAt) || 0),
+      },
+    }),
+    resolveId: (id) => (id === virtualId ? `\0${virtualId}` : undefined),
+    load: (id) => (id === `\0${virtualId}` ? `export default ${JSON.stringify(changelog)}` : undefined),
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -15,10 +49,12 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    appInfo(),
     VitePWA({
       // 桌面版不需要离线缓存和“安装到桌面”
       disable: isTauri,
-      registerType: 'autoUpdate',
+      // 新版本下载好后先提示，用户点了再刷新，不打断正在进行的编辑或小说抽取
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: '角色卡编辑器',

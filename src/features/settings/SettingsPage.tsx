@@ -5,6 +5,7 @@ import { confirm } from '@/components/confirm'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { AboutPanel } from '@/features/about/AboutPanel'
 import { AiSettingsPanel } from '@/features/ai/AiSettingsPanel'
 import { downloadBlob, pickFiles } from '@/lib/files'
 import { formatBytes, formatTime } from '@/lib/format'
@@ -140,6 +141,7 @@ export default function SettingsPage() {
       </Panel>
 
       <Panel title="关于">
+        <AboutPanel />
         <p className="text-sm text-muted-foreground">
           角色卡编辑器：管理和编辑 SillyTavern 角色卡。导入导出保持数据无损，导出的 PNG 新旧版酒馆都能导入。token 数用 o200k 分词器估算，仅供参考。
         </p>
