@@ -48,6 +48,7 @@ import { useSettings, type SidePanelTab } from '@/lib/settings'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { cardFileBase, duplicateCard, exportCardJson, exportCardLorebook, exportCardPng, saveCard } from '@/services/cards'
+import { markOpened, restoreCards } from '@/services/library'
 import { setCardAvatar } from '@/services/originals'
 import { makeCardDoc, updateCardBook, useCardDoc, type CardDoc } from './cardDoc'
 import { CharacterTab } from './CharacterTab'
@@ -431,7 +432,8 @@ export default function CardEditorPage() {
     void db.cards.get(id).then((r) => {
       if (cancelled) return
       setRecord(r ?? null)
-      if (r) {
+      if (r && r.deletedAt == null) {
+        void markOpened(r.id)
         const doc: LoadedDoc = { ...makeCardDoc(r.card), id: r.id }
         useCardDoc.getState().load(doc)
         setReadyId(r.id)
@@ -449,6 +451,35 @@ export default function CardEditorPage() {
         <Button asChild variant="outline">
           <Link to="/">回到卡库</Link>
         </Button>
+      </div>
+    )
+  }
+  if (record?.deletedAt != null) {
+    const trashed = record
+    return (
+      <div className="flex flex-col items-center gap-3 p-10">
+        <p>「{trashed.name}」在回收站里，还原后才能编辑。</p>
+        <div className="flex gap-2">
+          <Button
+            onClick={async () => {
+              await restoreCards([trashed.id])
+              setRecord(undefined)
+              const r = await db.cards.get(trashed.id)
+              if (r) {
+                void markOpened(r.id)
+                const doc: LoadedDoc = { ...makeCardDoc(r.card), id: r.id }
+                useCardDoc.getState().load(doc)
+                setRecord(r)
+                setReadyId(r.id)
+              }
+            }}
+          >
+            还原
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/">回到卡库</Link>
+          </Button>
+        </div>
       </div>
     )
   }

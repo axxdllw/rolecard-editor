@@ -62,7 +62,7 @@ export default function LorebookLibraryPage() {
       db.cards
         .orderBy('updatedAt')
         .reverse()
-        .filter((c) => (c.card.data.character_book?.entries.length ?? 0) > 0)
+        .filter((c) => c.deletedAt == null && (c.card.data.character_book?.entries.length ?? 0) > 0)
         .toArray(),
     [],
   )

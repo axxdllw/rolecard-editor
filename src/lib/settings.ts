@@ -5,9 +5,10 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { NameGender, NameStyle } from '@/core/card/names'
 import { DEFAULT_PROFILE_SECTIONS } from '@/core/card/profile'
+import type { LibrarySortKey } from '@/core/library/organize'
 import { DEFAULT_SCAN_SETTINGS, type ScanSettings } from '@/core/lorebook/activate'
 
-export type LibrarySort = 'updatedAt' | 'createdAt' | 'name'
+export type LibrarySort = LibrarySortKey
 export type LibraryView = 'grid' | 'list'
 export type SidePanelTab = 'render' | 'assistant'
 
@@ -24,6 +25,8 @@ interface SettingsState {
   constantTokenBudget: number
   librarySort: LibrarySort
   libraryView: LibraryView
+  /** 卡库里把同一角色的多个版本归成一组显示 */
+  libraryGroupFamilies: boolean
   /** 上次提醒备份的时间 */
   lastBackupAt: number | null
   /** 自己保存的描述模板 */
@@ -51,6 +54,7 @@ export const useSettings = create<SettingsState>()(
       constantTokenBudget: 8000,
       librarySort: 'updatedAt',
       libraryView: 'grid',
+      libraryGroupFamilies: false,
       lastBackupAt: null,
       customTemplates: [],
       renderPanelOpen: false,

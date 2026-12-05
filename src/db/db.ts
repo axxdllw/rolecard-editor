@@ -61,6 +61,14 @@ export interface CardRecord {
   scanTest?: CardScanTestData
   createdAt: number
   updatedAt: number
+  /** 放进回收站的时间；有值时卡库不显示，到期自动彻底删除 */
+  deletedAt?: number
+  /** 在卡库里置顶 */
+  pinned?: boolean
+  /** 最近一次在编辑器里打开的时间 */
+  openedAt?: number
+  /** 手动指定的版本分组；没有时按名字自动归组 */
+  family?: string
 }
 
 /**

@@ -490,7 +490,7 @@ export function GenerateStep({ novel, records, plans, results, entities, profile
     const ids = cardIdsKey ? cardIdsKey.split(',') : []
     if (ids.length === 0) return [] as CardRecord[]
     const list = await db.cards.bulkGet(ids)
-    return list.filter((c): c is CardRecord => Boolean(c))
+    return list.filter((c): c is CardRecord => Boolean(c) && c!.deletedAt == null)
   }, [cardIdsKey])
 
   const isThisBook = runnerNovelId === novel.id

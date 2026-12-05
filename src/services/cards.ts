@@ -128,7 +128,11 @@ function newRecord(card: CharacterCardV3, avatar: Blob | null, meta: Partial<Car
 }
 
 export async function findCardsByName(name: string): Promise<CardRecord[]> {
-  return db.cards.where('name').equals(name).toArray()
+  return db.cards
+    .where('name')
+    .equals(name)
+    .filter((r) => r.deletedAt == null)
+    .toArray()
 }
 
 /** 保存导入的卡；replaceId 有值时覆盖那张卡（保留它的本地标签和备注）。同时把导入的版本存为原件 */

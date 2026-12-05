@@ -94,24 +94,30 @@ function Block({ tone, title, text }: { tone: 'del' | 'ins'; title: string; text
   )
 }
 
-function ChangeDetail({ change }: { change: CardChange }) {
+/** 对比两边的叫法；不传时是“原件 / 现在” */
+interface ChangeLabels {
+  before: string
+  after: string
+}
+
+function ChangeDetail({ change, labels }: { change: CardChange; labels?: ChangeLabels }) {
   const { kind, before, after } = change
   if (kind === 'reordered') {
     return (
       <div className="flex flex-col gap-1 text-sm">
         <p>
-          <span className="text-muted-foreground">原来：</span>
+          <span className="text-muted-foreground">{labels?.before ?? '原来'}：</span>
           {(before as string[]).join(' → ')}
         </p>
         <p>
-          <span className="text-muted-foreground">现在：</span>
+          <span className="text-muted-foreground">{labels?.after ?? '现在'}：</span>
           {(after as string[]).join(' → ')}
         </p>
       </div>
     )
   }
   if (kind === 'added') return <Block tone="ins" title="新增的内容" text={preview(after)} />
-  if (kind === 'removed') return <Block tone="del" title="原件里的内容" text={preview(before)} />
+  if (kind === 'removed') return <Block tone="del" title={`${labels?.before ?? '原件'}里的内容`} text={preview(before)} />
   if (typeof before === 'string' && typeof after === 'string') return <TextDiffView before={before} after={after} />
   if (Array.isArray(before) && Array.isArray(after) && before.every(isPrimitive) && after.every(isPrimitive)) {
     // 按现在的顺序列出，新增的标绿；删掉的标红放在最后
@@ -149,14 +155,14 @@ function ChangeDetail({ change }: { change: CardChange }) {
   }
   return (
     <div className="flex flex-col gap-2">
-      <Block tone="del" title="原件" text={preview(before)} />
-      <Block tone="ins" title="现在" text={preview(after)} />
+      <Block tone="del" title={labels?.before ?? '原件'} text={preview(before)} />
+      <Block tone="ins" title={labels?.after ?? '现在'} text={preview(after)} />
     </div>
   )
 }
 
-function ChangeItem({ change }: { change: CardChange }) {
-  const restorable = isRestorable(change)
+function ChangeItem({ change, readOnly, labels }: { change: CardChange; readOnly?: boolean; labels?: ChangeLabels }) {
+  const restorable = !readOnly && isRestorable(change)
   return (
     <Collapsible className="rounded-lg border">
       <div className="flex items-center gap-1 pr-1">
@@ -182,7 +188,7 @@ function ChangeItem({ change }: { change: CardChange }) {
         )}
       </div>
       <CollapsibleContent className="border-t p-2">
-        <ChangeDetail change={change} />
+        <ChangeDetail change={change} labels={labels} />
       </CollapsibleContent>
     </Collapsible>
   )
@@ -190,7 +196,8 @@ function ChangeItem({ change }: { change: CardChange }) {
 
 const PAGE = 100
 
-function ChangeList({ changes }: { changes: CardChange[] }) {
+/** readOnly：只看不还原（卡库里对比两张卡时用，编辑器里没有加载这张卡） */
+export function ChangeList({ changes, readOnly, labels }: { changes: CardChange[]; readOnly?: boolean; labels?: ChangeLabels }) {
   const [limit, setLimit] = useState(PAGE)
   const shown = changes.slice(0, limit)
   const groups = GROUP_ORDER.map((g) => ({ group: g, items: shown.filter((c) => c.group === g) })).filter((g) => g.items.length > 0)
@@ -202,7 +209,7 @@ function ChangeList({ changes }: { changes: CardChange[] }) {
             {group} <span className="text-xs font-normal text-muted-foreground">{items.length}</span>
           </h3>
           {items.map((c) => (
-            <ChangeItem key={`${c.kind}|${(c.path ?? c.originalPath ?? []).join('.')}`} change={c} />
+            <ChangeItem key={`${c.kind}|${(c.path ?? c.originalPath ?? []).join('.')}`} change={c} readOnly={readOnly} labels={labels} />
           ))}
         </section>
       ))}
