@@ -13,7 +13,7 @@ import { useCardDoc } from '@/features/editor/cardDoc'
 import { toggleIds, useApply } from './applyPlan'
 import { HitList, type PlannedHit } from './HitList'
 
-const GROUPS: TextSlot['group'][] = ['角色字段', '开场白', '世界书', '正则', '扩展']
+const GROUPS: TextSlot['group'][] = ['角色字段', '开场白', '世界书', '正则', '扩展', '脚本']
 
 /** 命中是否在 [initvar] 等 MVU 变量条目里：变量名要和脚本里一致，默认不转 */
 function inVariableEntry(card: CharacterCardV3, hit: SearchHit): boolean {
@@ -39,9 +39,12 @@ export function ConvertTab({ onDone }: { onDone: () => void }) {
     if (!card) return
     setLoading(true)
     try {
-      const convert = await loadChineseConverter(direction)
-      const slots = collectTextSlots(card).filter((s) => groups.has(s.group))
-      const plan = planConversion(slots, convert, { protect: PROTECT_CODE })
+      const slots = collectTextSlots(card, { scripts: true }).filter((s) => groups.has(s.group))
+      const [convert, protectRanges] = await Promise.all([
+        loadChineseConverter(direction),
+        slots.some((s) => s.isCode) ? import('@/core/search/convertScript').then((m) => m.createScriptProtector(card)) : undefined,
+      ])
+      const plan = planConversion(slots, convert, { protect: PROTECT_CODE, protectRanges })
       const chosen = plan.filter((p) => !inVariableEntry(card, p.hit))
       setPlanned(plan)
       setSelected(new Set(chosen.map((p) => p.hit.id)))
@@ -95,7 +98,7 @@ export function ConvertTab({ onDone }: { onDone: () => void }) {
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        使用 OpenCC 词典，第一次用要下载约 1MB。只改中文；EJS 代码和 {'{{…}}'} 宏里的内容（多半是变量名）保持原样；转换前会自动存一个版本。
+        使用 OpenCC 词典，第一次用要下载约 1MB。只改中文；EJS 代码和 {'{{…}}'} 宏里的内容（多半是变量名）保持原样；酒馆助手脚本只转注释和界面文字，变量名、变量取值和按钮名保持原样；转换前会自动存一个版本。
       </p>
       {planned &&
         (planned.length === 0 ? (

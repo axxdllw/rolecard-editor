@@ -25,15 +25,25 @@ export const PROTECT_CODE = /<%[\s\S]*?%>|\{\{[\s\S]*?\}\}/g
 /** MVU 变量相关的世界书条目（初始变量、更新规则），里面的中文多半是变量名 */
 export const VARIABLE_ENTRY = /\[(?:initvar|mvu_update|mvu_plot)\]/i
 
-/** 只转换 protect 匹配不到的部分 */
-export function convertOutside(text: string, convert: TextConverter, protect?: RegExp): string {
-  if (!protect) return convert(text)
-  const re = new RegExp(protect.source, protect.flags.includes('g') ? protect.flags : `${protect.flags}g`)
+/** 文本里的一段 [start, end) */
+export type TextRange = [number, number]
+
+/** 只转换 protect 匹配不到、也不在 ranges 里的部分 */
+export function convertOutside(text: string, convert: TextConverter, protect?: RegExp, ranges: TextRange[] = []): string {
+  const kept = [...ranges]
+  if (protect) {
+    const re = new RegExp(protect.source, protect.flags.includes('g') ? protect.flags : `${protect.flags}g`)
+    for (const m of text.matchAll(re)) kept.push([m.index, m.index + m[0].length])
+  }
+  if (kept.length === 0) return convert(text)
+  kept.sort((a, b) => a[0] - b[0])
   let out = ''
   let last = 0
-  for (const m of text.matchAll(re)) {
-    out += convert(text.slice(last, m.index)) + m[0]
-    last = m.index + m[0].length
+  for (const [start, end] of kept) {
+    if (end <= last) continue
+    if (start > last) out += convert(text.slice(last, start))
+    out += text.slice(Math.max(start, last), end)
+    last = end
   }
   return out + convert(text.slice(last))
 }
@@ -128,11 +138,18 @@ export function textChanges(before: string, after: string): Change[] {
   return joinChanges(before, changes)
 }
 
-/** 把每个文本槽转换后的改动列成命中，命中的 id 带上前缀，和其他命中区分；protect 匹配到的部分不转换 */
-export function planConversion(slots: TextSlot[], convert: TextConverter, { protect, idPrefix = 'cv:' }: { protect?: RegExp; idPrefix?: string } = {}): ConvertedHit[] {
+/**
+ * 把每个文本槽转换后的改动列成命中，命中的 id 带上前缀，和其他命中区分。
+ * protect 匹配到的部分不转换；protectRanges 可以给某些槽（如脚本代码）额外指定不转换的区间。
+ */
+export function planConversion(
+  slots: TextSlot[],
+  convert: TextConverter,
+  { protect, protectRanges, idPrefix = 'cv:' }: { protect?: RegExp; protectRanges?: (slot: TextSlot) => TextRange[] | undefined; idPrefix?: string } = {},
+): ConvertedHit[] {
   const out: ConvertedHit[] = []
   slots.forEach((slot, slotIndex) => {
-    const converted = convertOutside(slot.text, convert, protect)
+    const converted = convertOutside(slot.text, convert, protect, protectRanges?.(slot))
     for (const c of textChanges(slot.text, converted)) {
       out.push({
         hit: {

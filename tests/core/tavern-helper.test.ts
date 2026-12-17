@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { parseCardPng, writeCardPng } from '../../src/core/card/io'
 import type { JsonObject } from '../../src/core/card/types'
 import { getTextEntries, readChunks } from '../../src/core/png/png'
+import { getAtPath } from '../../src/core/search/search'
 import { computeDrop, flattenTree } from '../../src/core/tavern-helper/drop'
 import {
   addFolder,
@@ -13,6 +14,7 @@ import {
   flattenScripts,
   folderIndexAfterRemoval,
   moveNode,
+  nodeDataPath,
   readHelper,
   removeNode,
   removeStaleLegacy,
@@ -115,6 +117,25 @@ describe('读取', () => {
     expect(scripts[0].buttons).toEqual([{ name: '开始', visible: true }])
     expect(view.nodes[2]).toMatchObject({ type: 'folder', enabled: null, name: '旧文件夹' })
     expect(view.variables).toEqual({ 旧变量: 1 })
+  })
+
+  it('节点数据路径：三种格式都能按路径读到脚本和文件夹的字段', () => {
+    for (const ext of [objectExt(), entriesExt(), legacyExt()]) {
+      for (const node of readHelper(ext).nodes) {
+        expect(getAtPath(ext, [...nodeDataPath(ext, node.pos)!, 'name'])).toBe(node.name)
+        if (node.type === 'folder') {
+          for (const s of node.scripts) expect(getAtPath(ext, [...nodeDataPath(ext, s.pos)!, 'content'])).toBe(s.content)
+        } else {
+          expect(getAtPath(ext, [...nodeDataPath(ext, node.pos)!, 'content'])).toBe(node.content)
+        }
+      }
+    }
+    expect(nodeDataPath(objectExt(), { index: 1, child: 1 })).toEqual(['tavern_helper', 'scripts', 1, 'scripts', 1])
+    expect(nodeDataPath(entriesExt(), { index: 1 })).toEqual(['tavern_helper', 0, 1, 1])
+    expect(nodeDataPath(legacyExt(), { index: 0 })).toEqual(['TavernHelper_scripts', 0, 'value'])
+    expect(nodeDataPath(legacyExt(), { index: 1 })).toEqual(['TavernHelper_scripts', 1])
+    expect(nodeDataPath(legacyExt(), { index: 2, child: 0 })).toEqual(['TavernHelper_scripts', 2, 'value', 0])
+    expect(nodeDataPath(objectExt(), { index: 5 })).toBeUndefined()
   })
 
   it('没有数据、结构不对、新旧格式并存', () => {

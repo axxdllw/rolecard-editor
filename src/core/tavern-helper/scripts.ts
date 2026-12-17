@@ -184,6 +184,18 @@ function resolve(ext: JsonObject, pos: NodePos): Resolved | undefined {
   return isObject(child) ? { legacy, item: child, kind: 'script' } : undefined
 }
 
+/** 脚本或文件夹的字段所在对象在 extensions 里的路径（旧格式包装项指向 value）；找不到时为 undefined */
+export function nodeDataPath(ext: JsonObject, pos: NodePos): Array<string | number> | undefined {
+  const r = resolve(ext, pos)
+  if (!r) return undefined
+  const th = ext[HELPER_KEY]
+  const list = r.legacy ? [LEGACY_SCRIPTS_KEY] : Array.isArray(th) ? [HELPER_KEY, entryIndex(th, 'scripts'), 1] : [HELPER_KEY, 'scripts']
+  const top = [...list, pos.index]
+  if (pos.child !== undefined) return [...top, r.legacy ? 'value' : 'scripts', pos.child]
+  if (r.kind !== 'wrapped') return top
+  return isObject(r.item.value) ? [...top, 'value'] : undefined
+}
+
 /** 脚本字段所在的对象；旧格式的包装项是 value，缺失时 create 为真则创建 */
 function scriptData(r: Resolved, create: boolean): Raw | undefined {
   if (r.kind !== 'wrapped') return r.item

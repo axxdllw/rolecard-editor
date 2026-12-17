@@ -7,6 +7,7 @@
 import type { CharacterCardV3, JsonObject } from '../card/types'
 import { entryTitle } from '../lorebook/entry'
 import { getRegexScripts } from '../regex/regex'
+import { nodeDataPath, readHelper, type HelperScript, type NodePos } from '../tavern-helper/scripts'
 
 export type JsonPath = Array<string | number>
 
@@ -14,10 +15,12 @@ export interface TextSlot {
   path: JsonPath
   /** 显示用的位置名，如“世界书 · 秧秧 · 内容” */
   label: string
-  group: '角色字段' | '开场白' | '世界书' | '正则' | '扩展'
+  group: '角色字段' | '开场白' | '世界书' | '正则' | '扩展' | '脚本'
   text: string
   /** 关键词槽：替换成空字符串时会删除该关键词 */
   isKey?: boolean
+  /** 脚本代码（JS）：简繁转换时代码里的变量名等要保持原样 */
+  isCode?: boolean
 }
 
 export interface SearchQuery {
@@ -57,7 +60,35 @@ function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-export function collectTextSlots(card: CharacterCardV3): TextSlot[] {
+/**
+ * 酒馆助手脚本里的文字：文件夹名、脚本名、作者说明和代码。
+ * 按钮名不收：酒馆助手按名字派发按钮事件，MVU 等远程脚本也按名字监听，改了按钮就失灵。
+ */
+function collectScriptSlots(ext: JsonObject, slots: TextSlot[]): void {
+  const view = readHelper(ext)
+  if (view.invalid) return
+  const add = (pos: NodePos, field: string, label: string, isCode = false) => {
+    const path = nodeDataPath(ext, pos)
+    if (!path) return
+    const text = getAtPath(ext, [...path, field])
+    if (typeof text !== 'string') return
+    slots.push({ path: ['data', 'extensions', ...path, field], label, group: '脚本', text, ...(isCode && { isCode }) })
+  }
+  const addScript = (script: HelperScript, name: string) => {
+    add(script.pos, 'name', `脚本 · ${name} · 名称`)
+    add(script.pos, 'info', `脚本 · ${name} · 作者说明`)
+    add(script.pos, 'content', `脚本 · ${name} · 代码`, true)
+  }
+  view.nodes.forEach((node, i) => {
+    const name = node.name || `脚本 ${i + 1}`
+    if (node.type === 'script') return addScript(node, name)
+    add(node.pos, 'name', `脚本文件夹 · ${name} · 名称`)
+    node.scripts.forEach((script, j) => addScript(script, `${name} / ${script.name || `脚本 ${j + 1}`}`))
+  })
+}
+
+/** scripts：也收集酒馆助手脚本（默认不收，只有简繁转换用到） */
+export function collectTextSlots(card: CharacterCardV3, { scripts = false }: { scripts?: boolean } = {}): TextSlot[] {
   const slots: TextSlot[] = []
   const data = card.data
 
@@ -121,6 +152,8 @@ export function collectTextSlots(card: CharacterCardV3): TextSlot[] {
       slots.push({ path: [...base, 'replaceString'], label: `正则 · ${name} · 替换`, group: '正则', text: script.replaceString })
     }
   })
+
+  if (scripts) collectScriptSlots(ext, slots)
 
   return slots
 }
