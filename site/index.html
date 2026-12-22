@@ -11,7 +11,7 @@
 <meta property="og:locale" content="zh_CN" />
 <meta property="og:site_name" content="角色卡编辑器" />
 <meta property="og:title" content="角色卡编辑器 · SillyTavern 角色卡与世界书工具" />
-<meta property="og:description" content="给酒馆玩家用的角色卡编辑器：所有字段一页看完，世界书能模拟触发，导入导出不丢数据。不用注册，数据只留在你自己的设备里。" />
+<meta property="og:description" content="给酒馆玩家用的角色卡编辑器：所有字段一页看完，前端卡能实时预览，世界书能模拟触发，导入导出不丢数据。不用注册，数据只留在你自己的设备里。" />
 <meta property="og:url" content="https://axxdllw.github.io/rolecard-editor/" />
 <meta property="og:image" content="https://axxdllw.github.io/rolecard-editor/screenshots/og.jpg" />
 <meta property="og:image:width" content="1200" />
@@ -323,6 +323,29 @@ html:not(.js) .gal-bar, html:not(.js) .gal-head { display: none; }
   margin-top: 8px; font-size: 13px; color: var(--muted);
 }
 
+/* ---------- 前端卡实时预览 ---------- */
+#preview { padding-top: 0; }
+.live-switch { display: flex; gap: 6px; }
+html:not(.js) .live-switch { display: none; }
+.live-switch button {
+  padding: 8px 13px;
+  font: 600 13px/1 var(--sans); color: var(--ink-soft);
+  background: transparent; border: 1px solid var(--line); border-radius: 999px;
+  cursor: pointer; transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.live-switch button:hover { border-color: rgba(28, 26, 23, 0.3); color: var(--ink); }
+.live-switch button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.live-stack { position: relative; }
+.live-stack img + img { position: absolute; inset: 0; opacity: 0; transition: opacity 0.45s ease; }
+.live-stack.is-changed img + img { opacity: 1; }
+.live-row { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 26px; align-items: start; }
+.live-row .gal-stage, .live-main { margin: 0; border-radius: 4px; }
+.live-row .gal-head { display: flex; }
+.live-notes { list-style: none; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px dashed var(--line); font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
+.live-notes li { position: relative; padding-left: 20px; }
+.live-notes li + li { margin-top: 6px; }
+.live-notes li::before { content: ""; position: absolute; left: 4px; top: 0.72em; width: 6px; height: 6px; background: var(--red); transform: rotate(45deg); }
+
 /* ---------- 演示：改名向导 ---------- */
 .night {
   background: var(--night);
@@ -433,7 +456,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 @keyframes stamp-in { from { opacity: 0; transform: rotate(-12deg) scale(1.9); } to { opacity: 0.9; transform: rotate(-12deg) scale(1); } }
 
 @media (max-width: 960px) {
-  .hero .wrap, .demo, .data-grid, .fb { grid-template-columns: 1fr; }
+  .hero .wrap, .demo, .data-grid, .fb, .live-row { grid-template-columns: 1fr; }
   .hero { padding-top: 48px; }
   .deck { height: 440px; margin-top: 8px; }
   .s5, .s7, .s4 { grid-column: span 6; }
@@ -454,6 +477,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
   .gal-stage { padding: 12px; border-radius: 0 0 4px 4px; }
   .shot-cap { flex-direction: column; gap: 6px; font-size: 13.5px; }
   .pair-shots { grid-template-columns: 1fr; gap: 18px; }
+  .live-main .gal-head { flex-direction: column; align-items: flex-start; }
+  /* 整张截图缩到手机上看不清，只留右边的预览 */
+  .live-stack img { aspect-ratio: 4 / 5; object-fit: cover; object-position: right center; }
   .ai-tip { flex-direction: column; align-items: flex-start; gap: 10px; }
   .steps { grid-template-columns: 1fr; }
   .step, .step + .step { padding: 28px 0; border-left: 0; }
@@ -486,6 +512,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
     </a>
     <nav class="nav">
       <a href="#features">能做什么</a>
+      <a href="#preview">实时预览</a>
       <a href="#demo">试一下</a>
       <a href="#data">数据放哪</a>
       <a href="#start">怎么开始</a>
@@ -503,7 +530,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
       <h1 class="rise" style="--i:1">收藏来的卡，<br />改成<em>你的</em>卡。</h1>
       <p class="lede rise" style="--i:2">
         一个给酒馆玩家用的角色卡编辑器。<b>所有字段一页看完</b>，世界书好找好改，<b>导入导出不丢数据</b>，手机上也能顺手改。
-        AI 帮写、世界书触发模拟、小说转卡，都在里面。
+        前端卡实时预览、世界书触发模拟、AI 帮写、小说转卡，都在里面。
       </p>
       <div class="cta rise" style="--i:3">
         <a class="btn btn-ink" href="./app/">打开编辑器 <span class="arr">→</span></a>
@@ -757,10 +784,67 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
   </div>
 </section>
 
-<section class="sec night" id="demo">
+<section class="sec" id="preview">
   <div class="wrap">
     <div class="sec-head rise">
       <div class="sec-no">§ 02</div>
+      <div>
+        <h2>前端卡，改完马上看到</h2>
+        <p>美化界面、状态栏、MVU 变量，不用导回酒馆就能看效果。预览按酒馆和酒馆助手的规则渲染，卡里自带的脚本也会真的跑起来。</p>
+      </div>
+    </div>
+
+    <figure class="gal-stage live-main rise">
+      <div class="gal-head">
+        <span class="gal-meta"><b>改代码</b><span>改三行颜色，预览跟着变</span></span>
+        <div class="live-switch" role="group" aria-label="切换改动前后">
+          <button type="button" data-live="0" aria-pressed="true">改之前</button>
+          <button type="button" data-live="1" aria-pressed="false">改三行颜色</button>
+        </div>
+      </div>
+      <a class="shot-link live-stack" id="live-stack" href="./screenshots/preview-code.webp" target="_blank" rel="noopener" title="在新标签打开原图">
+        <img src="./screenshots/preview-code.webp" alt="编辑器左边是状态栏的 HTML 代码，右边的渲染预览里显示艾琳的开场白和紫金配色的状态栏" width="1440" height="900" loading="lazy" decoding="async" />
+        <img src="./screenshots/preview-code-2.webp" alt="改掉三行颜色后，右边预览里的状态栏变成青绿配色" width="1440" height="900" loading="lazy" decoding="async" />
+      </a>
+      <figcaption class="shot-cap">
+        <span>状态栏是正则换出来的一段 HTML。改颜色、改布局、改脚本，预览会自动重新渲染，不用先导出再进酒馆看。</span>
+        <a class="shot-raw" id="live-raw" href="./screenshots/preview-code.webp" target="_blank" rel="noopener">新标签看原图 ↗</a>
+      </figcaption>
+    </figure>
+
+    <div class="live-row">
+      <figure class="gal-stage rise">
+        <div class="gal-head"><span class="gal-meta"><b>聊一轮</b><span>状态栏会不会动，先试再说</span></span></div>
+        <a class="shot-link" href="./screenshots/preview-chat.webp" target="_blank" rel="noopener" title="在新标签打开原图">
+          <img src="./screenshots/preview-chat.webp" alt="渲染预览里的模拟对话：旅人接过书后，艾琳的好感度变成 48，心情、地点和时间也更新了" width="565" height="735" loading="lazy" decoding="async" />
+        </a>
+        <figcaption class="shot-cap">
+          <span>打开「模拟对话」，填一句自己的话和一段 AI 回复。这一轮聊完，好感度从 32 涨到 48，心情、地点、时间都跟着换了。</span>
+        </figcaption>
+      </figure>
+
+      <figure class="gal-stage rise">
+        <div class="gal-head"><span class="gal-meta"><b>查变量</b><span>哪条没生效，一眼看到</span></span></div>
+        <a class="shot-link" href="./screenshots/preview-vars.webp" target="_blank" rel="noopener" title="在新标签打开原图">
+          <img src="./screenshots/preview-vars.webp" alt="变量面板：列出这一楼的 6 条更新命令，全部生效，下面是每个变量更新前后的值" width="585" height="550" loading="lazy" decoding="async" />
+        </a>
+        <figcaption class="shot-cap">
+          <span>回复里的每条变量更新命令，生效、失败还是没变化都标出来，下面列着改之前和改之后的值。</span>
+        </figcaption>
+        <ul class="live-notes">
+          <li>脚本在隔离的页面里运行，读不到编辑器里的卡和 API key。</li>
+          <li>生成回复、斜杠命令这类操作只记日志，不会真的执行。</li>
+          <li>前端库要联网加载，断网时预览可能不完整。</li>
+        </ul>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec night" id="demo">
+  <div class="wrap">
+    <div class="sec-head rise">
+      <div class="sec-no">§ 03</div>
       <div>
         <h2>试一下：给角色改个名</h2>
         <p>收来的卡想换个名字，最怕漏改或改错。改名向导会先把名字和称呼都找出来，你填新名字，所有出现的地方一起换。下面是个小样，随便改改看。</p>
@@ -801,7 +885,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 <section class="sec" id="data">
   <div class="wrap">
     <div class="sec-head rise">
-      <div class="sec-no">§ 03</div>
+      <div class="sec-no">§ 04</div>
       <div>
         <h2>你的数据放在哪</h2>
       </div>
@@ -849,7 +933,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 <section class="sec" id="start" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head rise">
-      <div class="sec-no">§ 04</div>
+      <div class="sec-no">§ 05</div>
       <div>
         <h2>三步上手</h2>
       </div>
@@ -886,7 +970,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 <section class="sec" id="feedback" style="padding-top:20px">
   <div class="wrap">
     <div class="sec-head rise">
-      <div class="sec-no">§ 05</div>
+      <div class="sec-no">§ 06</div>
       <div>
         <h2>哪里别扭，直接说</h2>
       </div>
@@ -1017,6 +1101,35 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
   if (btnPrev) btnPrev.addEventListener('click', function () { showShot(curShot - 1, false) })
   if (btnNext) btnNext.addEventListener('click', function () { showShot(curShot + 1, false) })
   showShot(0, false)
+
+  // ---------- 前端卡预览：改动前后切换 ----------
+  var liveStack = document.getElementById('live-stack')
+  var liveRaw = document.getElementById('live-raw')
+  var liveBtns = Array.prototype.slice.call(document.querySelectorAll('.live-switch button'))
+  var liveTimer = null
+  function showLive(i) {
+    liveStack.classList.toggle('is-changed', i === 1)
+    liveBtns.forEach(function (b, idx) { b.setAttribute('aria-pressed', idx === i ? 'true' : 'false') })
+    liveStack.href = liveRaw.href = liveStack.querySelectorAll('img')[i].src
+  }
+  liveBtns.forEach(function (b, idx) {
+    b.addEventListener('click', function () { clearInterval(liveTimer); showLive(idx) })
+  })
+  // 第一次滚到这里时自动来回切几次，点过按钮就不再自动切
+  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var liveIo = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return
+      liveIo.disconnect()
+      var n = 0
+      liveTimer = setInterval(function () {
+        n++
+        showLive(n % 2)
+        if (n >= 4) clearInterval(liveTimer)
+      }, 2600)
+    }, { threshold: 0.6 })
+    liveBtns.forEach(function (b) { b.addEventListener('click', function () { liveIo.disconnect() }) })
+    liveIo.observe(liveStack)
+  }
 
   // ---------- 进场动画 ----------
   var items = Array.prototype.filter.call(document.querySelectorAll('.rise'), function (el) { return !el.closest('.hero') })
