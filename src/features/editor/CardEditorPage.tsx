@@ -53,6 +53,7 @@ import { setCardAvatar } from '@/services/originals'
 import { makeCardDoc, updateCardBook, useCardDoc, type CardDoc } from './cardDoc'
 import { CharacterTab } from './CharacterTab'
 import { useAutosave, type SaveStatus } from './autosave'
+import { useUndoScope } from './useUndoScope'
 
 const EMPTY_KEYS: string[] = []
 
@@ -83,11 +84,13 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
 }
 
 function useUndoShortcuts() {
+  const handledByInput = useUndoScope(useCardDoc)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey
       if (!mod) return
       const key = e.key.toLowerCase()
+      if ((key === 'z' || key === 'y') && handledByInput(e)) return
       const { undo, redo } = useCardDoc.getState()
       if (key === 'z' && !e.shiftKey) {
         e.preventDefault()
@@ -104,7 +107,7 @@ function useUndoShortcuts() {
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [])
+  }, [handledByInput])
 }
 
 /** 卡库全文搜索带过来的落点：世界书条目或正则 */

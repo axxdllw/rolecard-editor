@@ -72,7 +72,7 @@ export function JsonObjectField({ value, onApply, label, hint, fullscreenTitle, 
         }
       />
       {value !== undefined && !isObject(value) && <p className="text-xs text-amber-600">当前值不是对象，酒馆助手会当成空对象处理</p>}
-      <TextEditor value={draft} onChange={setDraft} language="json" minHeight={minHeight} maxHeight={maxHeight} fullscreenTitle={fullscreenTitle} />
+      <TextEditor value={draft} onChange={setDraft} ownHistory language="json" minHeight={minHeight} maxHeight={maxHeight} fullscreenTitle={fullscreenTitle} />
       {result?.error && <p className="text-xs text-destructive">JSON 有误：{result.error}</p>}
       {dirty && !result?.error && <p className="text-xs text-muted-foreground">有未应用的修改</p>}
     </div>

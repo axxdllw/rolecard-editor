@@ -76,7 +76,7 @@ function OtherExtensions() {
           )
         }
       />
-      <TextEditor value={draft} onChange={setDraft} language="json" minHeight={60} maxHeight={420} fullscreenTitle="其他扩展数据" />
+      <TextEditor value={draft} onChange={setDraft} ownHistory language="json" minHeight={60} maxHeight={420} fullscreenTitle="其他扩展数据" />
       {error && <p className="text-xs text-destructive">JSON 有误：{error}</p>}
     </div>
   )

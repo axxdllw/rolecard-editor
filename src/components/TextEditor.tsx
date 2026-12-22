@@ -88,6 +88,8 @@ export interface TextEditorProps {
   /** 全屏编辑对话框的标题；提供时显示全屏按钮 */
   fullscreenTitle?: string
   readOnly?: boolean
+  /** 内容是还没应用的草稿、不直接写进文档时打开：编辑器自己记撤销，不走编辑页的撤销 */
+  ownHistory?: boolean
 }
 
 function useExtensions(language: EditorLanguage): Extension[] {
@@ -115,15 +117,17 @@ const SETUP = {
   searchKeymap: true,
   tabSize: 2,
 }
+const SETUP_WITH_HISTORY = { ...SETUP, history: true }
 
-function Editor({ value, onChange, language = 'text', placeholder, minHeight = 80, maxHeight, className, readOnly }: TextEditorProps) {
+function Editor({ value, onChange, language = 'text', placeholder, minHeight = 80, maxHeight, className, readOnly, ownHistory }: TextEditorProps) {
   const extensions = useExtensions(language)
   return (
     <CodeMirror
       value={value}
       onChange={onChange}
       extensions={extensions}
-      basicSetup={SETUP}
+      basicSetup={ownHistory ? SETUP_WITH_HISTORY : SETUP}
+      data-own-undo={ownHistory || undefined}
       placeholder={placeholder}
       readOnly={readOnly}
       minHeight={`${minHeight}px`}

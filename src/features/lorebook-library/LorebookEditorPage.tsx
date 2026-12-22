@@ -11,6 +11,7 @@ import { db, type LorebookRecord } from '@/db/db'
 import type { BookDraft } from '@/features/editor/cardDoc'
 import { useAutosave } from '@/features/editor/autosave'
 import { createDocStore, type UpdateOptions } from '@/features/editor/docStore'
+import { useUndoScope } from '@/features/editor/useUndoScope'
 import { WorldbookEditor } from '@/features/worldbook/WorldbookEditor'
 import { saveLorebook } from '@/services/lorebooks'
 
@@ -35,10 +36,13 @@ function Editor({ record }: { record: LorebookRecord }) {
     await db.lorebooks.update(doc.id, { note: doc.note })
   })
 
+  const handledByInput = useUndoScope(useBookDoc)
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return
       const key = e.key.toLowerCase()
+      if ((key === 'z' || key === 'y') && handledByInput(e)) return
       if (key === 'z' && !e.shiftKey) {
         e.preventDefault()
         const label = useBookDoc.getState().undo()
@@ -52,7 +56,7 @@ function Editor({ record }: { record: LorebookRecord }) {
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [])
+  }, [handledByInput])
 
   const update = useCallback((recipe: (d: BookDraft) => void, options?: UpdateOptions) => {
     useBookDoc.getState().update((d) => recipe({ book: d.book, keys: d.entryKeys }), options)
