@@ -1,7 +1,16 @@
 import { ArchiveRestoreIcon, DownloadIcon, HardDriveIcon, ShieldCheckIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { confirm } from '@/components/confirm'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,7 +19,8 @@ import { AiSettingsPanel } from '@/features/ai/AiSettingsPanel'
 import { downloadBlob, pickFiles } from '@/lib/files'
 import { formatBytes, formatTime } from '@/lib/format'
 import { useSettings } from '@/lib/settings'
-import { exportBackup, requestPersistentStorage, restoreBackup, storageStatus } from '@/services/backup'
+import { useLastNonNull } from '@/lib/useLastNonNull'
+import { exportBackup, requestPersistentStorage, restoreBackup, storageStatus, type RestoreMode } from '@/services/backup'
 
 function Panel({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
@@ -28,6 +38,9 @@ export default function SettingsPage() {
   const settings = useSettings()
   const [storage, setStorage] = useState<Awaited<ReturnType<typeof storageStatus>> | null>(null)
   const [busy, setBusy] = useState(false)
+  /** 选好的备份文件，等用户选恢复方式 */
+  const [restoreFile, setRestoreFile] = useState<File | null>(null)
+  const shownRestoreFile = useLastNonNull(restoreFile)
 
   const refresh = () => void storageStatus().then(setStorage)
   useEffect(refresh, [])
@@ -47,19 +60,21 @@ export default function SettingsPage() {
     }
   }
 
-  const restore = async () => {
+  const pickRestoreFile = async () => {
     const [file] = await pickFiles('.zip')
-    if (!file) return
-    const replace = await confirm({
-      title: '怎么恢复？',
-      description: '“清空后恢复”会先删除当前所有数据；选“取消”则合并恢复（同一张卡以备份为准，其他保留）。',
-      confirmText: '清空后恢复',
-      destructive: true,
-    })
+    if (file) setRestoreFile(file)
+  }
+
+  const restore = async (file: File, mode: RestoreMode) => {
+    setRestoreFile(null)
     setBusy(true)
     try {
-      const result = await restoreBackup(new Uint8Array(await file.arrayBuffer()), replace ? 'replace' : 'merge')
-      toast.success(`已恢复 ${result.cards} 张卡、${result.lorebooks} 本世界书`)
+      const result = await restoreBackup(new Uint8Array(await file.arrayBuffer()), mode)
+      const kept = [
+        result.keptCards > 0 && `${result.keptCards} 张卡和备份里的不同，原来的内容已存进各自的「版本与对比」`,
+        result.keptLorebooks > 0 && `${result.keptLorebooks} 本世界书和备份里的不同，原来的内容已另存一本`,
+      ].filter(Boolean)
+      toast.success(`已恢复 ${result.cards} 张卡、${result.lorebooks} 本世界书`, kept.length > 0 ? { description: kept.join('；'), duration: 10000 } : undefined)
       refresh()
     } catch (error) {
       toast.error(`恢复失败：${error instanceof Error ? error.message : String(error)}`)
@@ -79,7 +94,7 @@ export default function SettingsPage() {
           <Button onClick={backup} disabled={busy}>
             <DownloadIcon /> 备份全部数据
           </Button>
-          <Button variant="outline" onClick={restore} disabled={busy}>
+          <Button variant="outline" onClick={pickRestoreFile} disabled={busy}>
             <ArchiveRestoreIcon /> 从备份恢复
           </Button>
         </div>
@@ -146,6 +161,30 @@ export default function SettingsPage() {
           角色卡编辑器：管理和编辑 SillyTavern 角色卡。导入导出保持数据无损，导出的 PNG 新旧版酒馆都能导入。token 数用 o200k 分词器估算，仅供参考。
         </p>
       </Panel>
+
+      <AlertDialog open={!!restoreFile} onOpenChange={(open) => !open && setRestoreFile(null)}>
+        <AlertDialogContent className="data-[size=default]:sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>怎么恢复？</AlertDialogTitle>
+            <AlertDialogDescription className="break-all">{shownRestoreFile?.name}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
+            <li>
+              <span className="font-medium">合并恢复</span>：备份里有的卡和世界书换成备份里的，其他保留。和备份不同的内容会先留一份，可以找回。
+            </li>
+            <li>
+              <span className="font-medium">清空后恢复</span>：先删除现在的全部卡片、世界书和版本记录，删掉的找不回来。
+            </li>
+          </ul>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => restoreFile && void restore(restoreFile, 'replace')}>
+              清空后恢复
+            </AlertDialogAction>
+            <AlertDialogAction onClick={() => restoreFile && void restore(restoreFile, 'merge')}>合并恢复</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
