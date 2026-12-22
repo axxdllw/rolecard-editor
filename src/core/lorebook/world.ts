@@ -4,6 +4,8 @@
  * 转换规则对照 ST 源码：
  * - character_book → 世界书：convertCharacterBook
  * - 世界书 → character_book：convertWorldInfoToCharacterBook
+ *
+ * 两边都没有对应字段的内容（新版酒馆或插件加的）原样带过去，来回转换不丢数据。
  */
 import type { JsonObject, Lorebook, LorebookEntry } from '../card/types'
 import { CardParseError } from '../card/io'
@@ -42,6 +44,10 @@ export interface WorldEntry {
   sticky: number | null
   cooldown: number | null
   delay: number | null
+  /** 只在这些生成类型时触发（空数组表示不限），对应卡内的 extensions.triggers */
+  triggers: unknown
+  /** 不受世界书预算限制，对应卡内的 extensions.ignore_budget */
+  ignoreBudget: boolean
   displayIndex: number
   [key: string]: unknown
 }
@@ -58,6 +64,85 @@ function isObject(value: unknown): value is JsonObject {
 const strArr = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 
+/** 转换时已经逐个对应的内嵌条目字段 */
+const BOOK_ENTRY_KEYS = [
+  'id',
+  'keys',
+  'secondary_keys',
+  'comment',
+  'content',
+  'constant',
+  'selective',
+  'insertion_order',
+  'enabled',
+  'position',
+  'use_regex',
+  'extensions',
+  // ST 改内嵌世界书的角色过滤时，也是写在条目的这个字段里
+  'character_filter',
+]
+
+/** 转换时已经逐个对应的 ST 世界书条目字段 */
+const WORLD_ENTRY_KEYS = [
+  'uid',
+  'key',
+  'keysecondary',
+  'comment',
+  'content',
+  'constant',
+  'vectorized',
+  'selective',
+  'selectiveLogic',
+  'outletName',
+  'addMemo',
+  'order',
+  'position',
+  'disable',
+  'excludeRecursion',
+  'preventRecursion',
+  'delayUntilRecursion',
+  'probability',
+  'useProbability',
+  'depth',
+  'group',
+  'groupOverride',
+  'groupWeight',
+  'scanDepth',
+  'caseSensitive',
+  'matchWholeWords',
+  'useGroupScoring',
+  'automationId',
+  'role',
+  'sticky',
+  'cooldown',
+  'delay',
+  'triggers',
+  'ignoreBudget',
+  'displayIndex',
+  'matchPersonaDescription',
+  'matchCharacterDescription',
+  'matchCharacterPersonality',
+  'matchCharacterDepthPrompt',
+  'matchScenario',
+  'matchCreatorNotes',
+  'characterFilter',
+  'extensions',
+]
+
+const MAPPED_ENTRY_KEYS = new Set([...BOOK_ENTRY_KEYS, ...WORLD_ENTRY_KEYS])
+
+/**
+ * 世界书本身已经处理过的字段。
+ * originalData 是 ST 从卡里导入世界书时留的旧副本，不能带着走：ST 存卡时会优先用它，改过的条目就被盖掉了。
+ * name 不写进 ST 世界书：ST 以文件名为准，导出时文件名就是书名。
+ */
+const MAPPED_BOOK_KEYS = new Set(['name', 'entries', 'extensions', 'originalData'])
+
+/** 取出没有对应关系的字段 */
+function unmapped(source: JsonObject, mapped: ReadonlySet<string>): JsonObject {
+  return Object.fromEntries(Object.entries(source).filter(([key]) => !mapped.has(key))) as JsonObject
+}
+
 /** 内嵌世界书 → ST 世界书 JSON */
 export function lorebookToWorld(book: Lorebook): WorldJson {
   const entries: Record<string, WorldEntry> = {}
@@ -73,6 +158,7 @@ export function lorebookToWorld(book: Lorebook): WorldJson {
       typeof ext.position === 'number' ? ext.position : entry.position === 'before_char' ? 0 : 1
 
     entries[String(uid)] = {
+      ...unmapped(entry as JsonObject, MAPPED_ENTRY_KEYS),
       uid,
       key: strArr(entry.keys),
       keysecondary: strArr(entry.secondary_keys),
@@ -105,6 +191,8 @@ export function lorebookToWorld(book: Lorebook): WorldJson {
       sticky: (ext.sticky as number | null | undefined) ?? null,
       cooldown: (ext.cooldown as number | null | undefined) ?? null,
       delay: (ext.delay as number | null | undefined) ?? null,
+      triggers: ext.triggers ?? [],
+      ignoreBudget: ext.ignore_budget === true,
       displayIndex: typeof ext.display_index === 'number' ? ext.display_index : index,
       matchPersonaDescription: ext.match_persona_description === true,
       matchCharacterDescription: ext.match_character_description === true,
@@ -112,11 +200,17 @@ export function lorebookToWorld(book: Lorebook): WorldJson {
       matchCharacterDepthPrompt: ext.match_character_depth_prompt === true,
       matchScenario: ext.match_scenario === true,
       matchCreatorNotes: ext.match_creator_notes === true,
+      // 新旧两种格式（1.19 及以前是对象，1.20 起是数组）都原样带过去，由 ST 自己迁移
+      ...(entry.character_filter === undefined ? {} : { characterFilter: entry.character_filter }),
       extensions: ext,
     }
   })
 
-  return { entries }
+  return {
+    ...unmapped(book as JsonObject, MAPPED_BOOK_KEYS),
+    ...(isObject(book.extensions) && Object.keys(book.extensions).length > 0 ? { extensions: book.extensions } : {}),
+    entries,
+  }
 }
 
 /** ST 世界书条目 → 内嵌世界书条目 */
@@ -126,6 +220,7 @@ function worldEntryToBookEntry(entry: JsonObject, index: number): LorebookEntry 
   const pick = <T>(value: unknown, fallback: T): T => (value === undefined ? fallback : (value as T))
 
   return {
+    ...unmapped(entry, MAPPED_ENTRY_KEYS),
     id: typeof entry.uid === 'number' ? entry.uid : index,
     keys: strArr(entry.key),
     secondary_keys: strArr(entry.keysecondary),
@@ -137,6 +232,7 @@ function worldEntryToBookEntry(entry: JsonObject, index: number): LorebookEntry 
     enabled: entry.disable !== true,
     position: position === 0 ? 'before_char' : 'after_char',
     use_regex: true,
+    ...(entry.characterFilter === undefined ? {} : { character_filter: entry.characterFilter }),
     extensions: {
       ...ext,
       position,
@@ -168,6 +264,8 @@ function worldEntryToBookEntry(entry: JsonObject, index: number): LorebookEntry 
       match_character_depth_prompt: pick(entry.matchCharacterDepthPrompt, false),
       match_scenario: pick(entry.matchScenario, false),
       match_creator_notes: pick(entry.matchCreatorNotes, false),
+      triggers: pick(entry.triggers, ext.triggers ?? []),
+      ignore_budget: pick(entry.ignoreBudget, ext.ignore_budget ?? false),
     },
   }
 }
@@ -186,9 +284,10 @@ export function worldToLorebook(world: JsonObject, name = ''): Lorebook {
     return da - db
   })
   return {
+    ...unmapped(world, MAPPED_BOOK_KEYS),
     name: typeof world.name === 'string' && world.name ? world.name : name,
     entries: list.map(worldEntryToBookEntry),
-    extensions: {},
+    extensions: isObject(world.extensions) ? world.extensions : {},
   }
 }
 
