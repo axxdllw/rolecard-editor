@@ -7,6 +7,17 @@
 <meta name="description" content="给 SillyTavern 玩家用的角色卡编辑器：所有字段一页看完，世界书好管理，导入导出不丢数据。支持网页版与桌面版，数据只留在你自己的设备里。" />
 <meta name="theme-color" content="#f0e9db" />
 <title>角色卡编辑器 · SillyTavern 角色卡与世界书工具</title>
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:site_name" content="角色卡编辑器" />
+<meta property="og:title" content="角色卡编辑器 · SillyTavern 角色卡与世界书工具" />
+<meta property="og:description" content="给酒馆玩家用的角色卡编辑器：所有字段一页看完，世界书能模拟触发，导入导出不丢数据。不用注册，数据只留在你自己的设备里。" />
+<meta property="og:url" content="https://axxdllw.github.io/rolecard-editor/" />
+<meta property="og:image" content="https://axxdllw.github.io/rolecard-editor/screenshots/og.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="角色卡编辑器介绍页" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" type="image/svg+xml" href="./app/favicon.svg" />
 <style>
 :root {
@@ -394,6 +405,7 @@ kbd { font: 600 12px/1 var(--mono); border: 1px solid var(--line); border-bottom
 .steps + .ai-tip { margin-top: 30px; }
 .ai-tip strong { font: 700 14.5px/1.75 var(--sans); color: var(--red); white-space: nowrap; letter-spacing: 0.04em; align-self: flex-start; }
 .ai-tip span { flex: 1; }
+.ai-tip code { font: 500 12.5px/1.6 var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-radius: 3px; background: var(--card); color: var(--ink); overflow-wrap: anywhere; }
 .desk-tip .btn { flex-shrink: 0; }
 .warn a { color: var(--red); text-decoration: none; border-bottom: 1px solid rgba(178, 48, 28, 0.4); }
 .warn a:hover { border-bottom-color: var(--red); }
@@ -598,10 +610,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 
         <figure class="shot-pane" id="shot-1" role="tabpanel" aria-labelledby="tab-1">
           <a class="shot-link" href="./screenshots/library.webp" target="_blank" rel="noopener" title="在新标签打开原图">
-            <img src="./screenshots/library.webp" alt="卡库管理界面：网格或列表浏览全部角色卡，支持搜索、排序、标签筛选与批量导出" width="1440" height="900" loading="lazy" decoding="async" />
+            <img src="./screenshots/library.webp" alt="卡库管理界面：网格或列表浏览全部角色卡，支持搜索、多条件筛选、置顶、版本归组和回收站" width="1440" height="900" loading="lazy" decoding="async" />
           </a>
           <figcaption class="shot-cap">
-            <span>网格或列表看全部卡，按标签筛选、搜索和排序，支持多选批量导出。</span>
+            <span>网格或列表看全部卡，多条件筛选、全文搜索、置顶；同一角色的多个版本能归成一组，删错了去回收站找。</span>
             <a class="shot-raw" href="./screenshots/library.webp" target="_blank" rel="noopener">新标签看原图 ↗</a>
           </figcaption>
         </figure>
@@ -628,10 +640,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 
         <figure class="shot-pane" id="shot-4" role="tabpanel" aria-labelledby="tab-4">
           <a class="shot-link" href="./screenshots/diff.webp" target="_blank" rel="noopener" title="在新标签打开原图">
-            <img src="./screenshots/diff.webp" alt="版本对比界面：并排比对任意两个版本或导入原件的差异，支持单处或整卡还原" width="1440" height="900" loading="lazy" decoding="async" />
+            <img src="./screenshots/diff.webp" alt="版本对比界面：选导入原件或历史版本和现在的内容对比，支持单处或整卡还原" width="1440" height="900" loading="lazy" decoding="async" />
           </a>
           <figcaption class="shot-cap">
-            <span>导入时自动留原件，随时存快照；任选两版对比差异，单处或整卡还原。</span>
+            <span>导入时自动留原件，随时存快照；选原件或任意一版和现在对比，单处或整卡还原。</span>
             <a class="shot-raw" href="./screenshots/diff.webp" target="_blank" rel="noopener">新标签看原图 ↗</a>
           </figcaption>
         </figure>
@@ -662,9 +674,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
       <article class="idx s5 rise">
         <div class="idx-head"><span class="no">No.01</span><h3>卡库与编辑</h3></div>
         <div class="idx-body">
-          <p>网格或列表看全部卡，搜索、排序、贴标签、写备注、批量导出。</p>
+          <p>网格或列表看全部卡，贴标签、写备注、置顶、批量导出。全文搜索连世界书和正则里的字也能搜到；同一角色的多个版本能归成一组对比，删掉的卡先进回收站，30 天内能还原。</p>
+          <p>新建卡没灵感就掷骰子起名，再用「快速设定」点选候选词，直接拼出一份描述骨架。</p>
           <p>编辑时所有字段一页看完：宏高亮、XML 标签折叠、全屏编辑、token 估算；开场白拖拽排序、气泡预览。</p>
-          <div class="chips"><span>标签</span><span>备注</span><span>撤销 / 重做</span><span>自动保存</span></div>
+          <div class="chips"><span>全文搜索</span><span>版本归组</span><span>回收站</span><span>随机起名</span><span>撤销 / 重做</span><span>自动保存</span></div>
         </div>
       </article>
 
@@ -682,7 +695,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
         <div class="idx-body">
           <p>条目列表可筛选、拖拽排序，设置和内容同屏，批量修改、条目模板、自动检查。</p>
           <p>触发模拟：写一段模拟聊天，按酒馆 1.16 的规则算出每轮会触发哪些条目，并写明原因——命中哪个关键词、在第几条消息、被哪个条目递归带出来。</p>
-          <div class="chips"><span>递归</span><span>包含组</span><span>粘性 / 冷却</span><span>预算</span></div>
+          <p>按变量分阶段：选一个 MVU 变量（比如好感度），按数值分几段写不同内容，自动生成条目里的 EJS 代码，填个值就能看到会输出哪一段。酒馆里要装「提示词模板」插件。</p>
+          <div class="chips"><span>递归</span><span>包含组</span><span>粘性 / 冷却</span><span>预算</span><span>MVU 变量</span></div>
         </div>
       </article>
 
@@ -690,7 +704,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
         <div class="idx-head"><span class="no">No.04</span><h3>快捷修改与版本</h3></div>
         <div class="idx-body">
           <p>改名向导自动找出卡里的中英日韩人名，全卡查找替换支持正则，逐条确认，整批一键撤销。</p>
-          <p>随时存版本，任选两个版本对比、还原；大改之前会自动存一份。</p>
+          <p>全卡简繁转换：台湾正体、香港繁体和繁转简都有；酒馆助手脚本只转注释和界面文字，变量名不动。</p>
+          <p>随时存版本，选任意一版和现在对比、还原；大改之前会自动存一份。</p>
+          <div class="chips"><span>改名</span><span>查找替换</span><span>简繁转换</span><span>版本</span></div>
         </div>
       </article>
 
@@ -698,7 +714,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
         <div class="idx-head"><span class="no">No.05</span><h3>美化卡与脚本</h3></div>
         <div class="idx-body">
           <p>美化卡实时渲染预览，能跑酒馆助手脚本和 MVU 变量。</p>
-          <p>正则脚本边写边测；酒馆助手脚本有代码补全和语法检查，几十万字也不卡。</p>
+          <p>正则脚本边写边测。不会写也行：贴一段 AI 回复，选中每次会变的文字，自动生成正则和替换模板。</p>
+          <p>酒馆助手脚本有代码补全和语法检查，几十万字也不卡。</p>
         </div>
       </article>
 
@@ -723,8 +740,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
         <div class="idx-body">
           <div class="wide-body">
             <p>手机上布局专门调过，通勤路上也能改卡。<span data-secure-only>还能装到桌面或手机主屏，断网也能打开。</span></p>
-            <p>整库备份成一个 zip，换设备时恢复；版本快照一起备份。</p>
-            <p>快捷键：<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> 撤销重做，世界书里 <kbd>/</kbd> 搜索、<kbd>Alt</kbd>+<kbd>N</kbd> 新建。</p>
+            <p>整库备份成一个 zip，换设备时恢复；版本快照一起备份。几个标签页开着同一张卡会自动同步，两边都改了就让你选，另一份也留底。</p>
+            <p>快捷键：<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> 撤销重做，世界书里 <kbd>/</kbd> 搜索、<kbd>Alt</kbd>+<kbd>N</kbd> 新建。有新版本会提示，更新后能看到改了什么。</p>
           </div>
           <div class="pair-shots">
             <figure class="mini-shot">
@@ -860,7 +877,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
     </div>
     <div class="ai-tip desk-tip rise">
       <strong>桌面版</strong>
-      <span>Windows 有免安装版，macOS 有 dmg；走原生请求，不受浏览器跨域限制。首次打开系统可能提示来源未知，Windows 点「更多信息 → 仍要运行」即可。</span>
+      <span>Windows 有免安装版，macOS 有 dmg；走原生请求，不受浏览器跨域限制。首次打开系统可能提示来源未知：Windows 点「更多信息 → 仍要运行」；macOS 提示「已损坏」时，在终端执行 <code>xattr -cr /Applications/角色卡编辑器.app</code> 再打开。</span>
       <a class="btn btn-line btn-sm-line" href="https://github.com/axxdllw/rolecard-editor/releases" target="_blank" rel="noopener">下载桌面版 <span class="arr">↗</span></a>
     </div>
   </div>
