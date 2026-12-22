@@ -103,6 +103,8 @@ export async function restoreBackup(bytes: Uint8Array, mode: RestoreMode): Promi
 
   const cards: CardRecord[] = manifest.cards.map(({ avatarFile, ...rest }) => ({
     ...rest,
+    // 换一个内容版本号，正开着这张卡的标签页才知道内容变了
+    rev: uuid(),
     // 旧备份里的头像可能还带着卡片文本，恢复时顺手去掉
     avatar: avatarFile && files[avatarFile] ? avatarFromPng(files[avatarFile]) : null,
   }))
@@ -112,7 +114,7 @@ export async function restoreBackup(bytes: Uint8Array, mode: RestoreMode): Promi
     avatar: avatarFile && files[avatarFile] ? bytesToBlob(files[avatarFile]) : null,
   }))
 
-  const lorebooks: LorebookRecord[] = manifest.lorebooks
+  const lorebooks: LorebookRecord[] = manifest.lorebooks.map((r) => ({ ...r, rev: uuid() }))
 
   const snapshots: CardSnapshotRecord[] = (manifest.snapshots ?? []).map(({ avatarFile, ...rest }) => {
     if (avatarFile === undefined) return rest

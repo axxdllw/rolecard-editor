@@ -6,14 +6,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import type { Lorebook } from '@/core/card/types'
-import { uuid } from '@/core/util/id'
 import { db, type LorebookRecord } from '@/db/db'
-import type { BookDraft } from '@/features/editor/cardDoc'
-import { useAutosave } from '@/features/editor/autosave'
+import { makeEntryKeys, type BookDraft } from '@/features/editor/cardDoc'
 import { createDocStore, type UpdateOptions } from '@/features/editor/docStore'
+import type { DocSource } from '@/features/editor/docSync'
+import { useDocSync } from '@/features/editor/useDocSync'
 import { useUndoScope } from '@/features/editor/useUndoScope'
 import { WorldbookEditor } from '@/features/worldbook/WorldbookEditor'
-import { saveLorebook } from '@/services/lorebooks'
+import { addLorebook, deleteLorebook, saveEditedLorebook } from '@/services/lorebooks'
 
 interface BookDoc {
   id: string
@@ -23,6 +23,27 @@ interface BookDoc {
 }
 
 const useBookDoc = createDocStore<BookDoc>()
+
+/** 编辑器和世界书库之间的读写；世界书没有版本记录，没选上的内容另存成一本 */
+function bookSource(id: string): DocSource<BookDoc, LorebookRecord> {
+  return {
+    read: () => db.lorebooks.get(id),
+    toDoc: (r, current) => ({
+      id: r.id,
+      book: r.book,
+      entryKeys: makeEntryKeys(r.book, current ? { book: current.book, keys: current.entryKeys } : undefined),
+      note: r.note,
+    }),
+    write: (doc, baseRev, nextRev) => saveEditedLorebook(id, doc, baseRev, nextRev),
+    stash: async (doc, side) => {
+      const name = `${doc.book.name || '未命名世界书'}（${side === 'here' ? '冲突时没保存上' : '冲突时被换掉'}）`
+      const copyId = await addLorebook(doc.book, name, doc.note)
+      return () => deleteLorebook(copyId)
+    },
+  }
+}
+
+const BOOK_SYNC_TEXTS = { subject: '这本世界书', kept: '会另存成一本，在世界书库里可以找到' }
 const EMPTY_KEYS: string[] = []
 
 function Editor({ record }: { record: LorebookRecord }) {
@@ -31,11 +52,8 @@ function Editor({ record }: { record: LorebookRecord }) {
   const note = useBookDoc((s) => s.doc?.note ?? '')
   const canUndo = useBookDoc((s) => s.past.length > 0)
   const canRedo = useBookDoc((s) => s.future.length > 0)
-  const status = useAutosave(useBookDoc, async (doc) => {
-    await saveLorebook(doc.id, doc.book)
-    await db.lorebooks.update(doc.id, { note: doc.note })
-  })
-
+  const [source] = useState(() => bookSource(record.id))
+  const { status, conflictDialog } = useDocSync(useBookDoc, record, source, BOOK_SYNC_TEXTS)
   const handledByInput = useUndoScope(useBookDoc)
 
   useEffect(() => {
@@ -97,6 +115,7 @@ function Editor({ record }: { record: LorebookRecord }) {
         onChange={(e) => useBookDoc.getState().update((d) => void (d.note = e.target.value), { key: 'note', label: '修改备注' })}
       />
       <WorldbookEditor book={book} keys={keys} update={update} mode="library" libraryId={record.id} />
+      {conflictDialog}
     </div>
   )
 }
@@ -113,7 +132,7 @@ export default function LorebookEditorPage() {
       if (cancelled) return
       setRecord(r ?? null)
       if (r) {
-        useBookDoc.getState().load({ id: r.id, book: r.book, entryKeys: r.book.entries.map(() => uuid()), note: r.note })
+        useBookDoc.getState().load({ id: r.id, book: r.book, entryKeys: makeEntryKeys(r.book), note: r.note })
         setReadyId(r.id)
       }
     })

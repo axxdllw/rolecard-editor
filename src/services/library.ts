@@ -118,6 +118,7 @@ export async function batchUpdateMeta(ids: string[], patch: BatchMetaPatch): Pro
       card.data.creator = patch.creator
       syncLegacyMirror(card)
       changes.card = card
+      changes.rev = uuid()
       changes.updatedAt = Date.now()
     }
     if (patch.note) {

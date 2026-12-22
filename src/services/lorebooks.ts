@@ -7,6 +7,7 @@ import { createLorebook } from '@/core/lorebook/entry'
 import { lorebookToWorld, parseLorebookJson } from '@/core/lorebook/world'
 import { uuid } from '@/core/util/id'
 import { db, type LorebookRecord } from '@/db/db'
+import type { SaveResult } from './cards'
 
 export async function addLorebook(book: Lorebook, name?: string, note = ''): Promise<string> {
   const now = Date.now()
@@ -38,9 +39,34 @@ export async function importLorebookFile(file: File): Promise<{ id: string; form
 export async function saveLorebook(id: string, book: Lorebook) {
   await db.lorebooks.update(id, {
     book,
+    rev: uuid(),
     name: book.name || '未命名世界书',
     entryCount: book.entries.length,
     updatedAt: Date.now(),
+  })
+}
+
+/** 保存编辑器里的世界书；库里的内容在别处被改过时不写入（规则同 saveCard） */
+export async function saveEditedLorebook(
+  id: string,
+  { book, note }: Pick<LorebookRecord, 'book' | 'note'>,
+  baseRev: string | undefined,
+  nextRev: string,
+): Promise<SaveResult> {
+  return db.transaction('rw', db.lorebooks, async () => {
+    const current = await db.lorebooks.get(id)
+    if (!current) return 'missing'
+    if (current.rev !== baseRev) return 'conflict'
+    await db.lorebooks.put({
+      ...current,
+      book,
+      note,
+      rev: nextRev,
+      name: book.name || '未命名世界书',
+      entryCount: book.entries.length,
+      updatedAt: Date.now(),
+    })
+    return 'saved'
   })
 }
 

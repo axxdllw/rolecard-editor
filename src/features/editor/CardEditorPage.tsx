@@ -50,9 +50,12 @@ import { cn } from '@/lib/utils'
 import { cardFileBase, duplicateCard, exportCardJson, exportCardLorebook, exportCardPng, saveCard } from '@/services/cards'
 import { markOpened, restoreCards } from '@/services/library'
 import { setCardAvatar } from '@/services/originals'
+import { deleteSnapshot, saveSnapshot } from '@/services/snapshots'
 import { makeCardDoc, updateCardBook, useCardDoc, type CardDoc } from './cardDoc'
 import { CharacterTab } from './CharacterTab'
-import { useAutosave, type SaveStatus } from './autosave'
+import type { SaveStatus } from './autosave'
+import type { DocSource } from './docSync'
+import { useDocSync } from './useDocSync'
 import { useUndoScope } from './useUndoScope'
 
 const EMPTY_KEYS: string[] = []
@@ -67,6 +70,24 @@ const ScriptsPanel = lazy(() => import('@/features/scripts/ScriptsPanel'))
 interface LoadedDoc extends CardDoc {
   id: string
 }
+
+/** 编辑器和卡库之间的读写；没选上的内容存成自动版本 */
+function cardSource(id: string, onLoaded: (record: CardRecord) => void): DocSource<CardDoc, CardRecord> {
+  return {
+    read: () => db.cards.get(id),
+    toDoc: (record, current): LoadedDoc => ({ ...makeCardDoc(record.card, current), id: record.id }),
+    write: (doc, baseRev, nextRev) => saveCard(id, doc.card, baseRev, nextRev),
+    stash: async (doc, side) => {
+      const snapshot = await saveSnapshot(id, doc.card, 'auto', side === 'here' ? '冲突时没保存上的内容' : '冲突时被换掉的内容')
+      return async () => {
+        if (snapshot) await deleteSnapshot(snapshot.id)
+      }
+    },
+    onLoaded,
+  }
+}
+
+const CARD_SYNC_TEXTS = { subject: '这张卡', kept: '会存成一个版本，在「版本与对比」里可以找回' }
 
 function SaveIndicator({ status }: { status: SaveStatus }) {
   if (status === 'saving' || status === 'pending')
@@ -145,9 +166,8 @@ function Editor({ record }: { record: CardRecord }) {
   const entryKeys = useCardDoc((s) => s.doc?.entryKeys ?? EMPTY_KEYS)
   const canUndo = useCardDoc((s) => s.past.length > 0)
   const canRedo = useCardDoc((s) => s.future.length > 0)
-  const status = useAutosave(useCardDoc, async (doc) => {
-    await saveCard((doc as LoadedDoc).id, doc.card)
-  })
+  const [source] = useState(() => cardSource(record.id, (r) => setAvatar(r.avatar)))
+  const { status, conflictDialog } = useDocSync(useCardDoc, record, source, CARD_SYNC_TEXTS)
   useUndoShortcuts()
   const sideOpen = useSettings((s) => s.renderPanelOpen)
   const sideTab = useSettings((s) => s.sidePanelTab)
@@ -399,6 +419,7 @@ function Editor({ record }: { record: CardRecord }) {
         </Sheet>
       )}
 
+      {conflictDialog}
       <QuickEditDialog open={quickOpen} onOpenChange={setQuickOpen} />
       <DependencySheet open={depsOpen} onOpenChange={setDepsOpen} report={depReport} onJump={jumpTo} />
       <OriginalSheet

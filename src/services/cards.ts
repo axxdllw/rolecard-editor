@@ -150,6 +150,7 @@ export async function addImportedCard(imported: ImportedCard, replaceId?: string
         await db.cards.put({
           ...existing,
           card: parsed.card,
+          rev: uuid(),
           avatar: nextAvatar,
           name: parsed.card.data.name,
           sourceFormat,
@@ -214,13 +215,21 @@ export async function duplicateCard(id: string): Promise<string | null> {
   return record.id
 }
 
-export async function saveCard(id: string, card: CharacterCardV3, extra: Partial<Pick<CardRecord, 'avatar'>> = {}) {
-  await db.cards.update(id, {
-    card,
-    name: card.data.name,
-    stats: computeStats(card),
-    updatedAt: Date.now(),
-    ...extra,
+/** saved：已写入；conflict：库里的内容在别处被改过，没有写入；missing：已经被删除 */
+export type SaveResult = 'saved' | 'conflict' | 'missing'
+
+/**
+ * 保存编辑器里的卡。baseRev 是编辑器载入（或上次保存）时的内容版本号，和库里的对不上，
+ * 说明别的标签页、覆盖导入或恢复备份改过这张卡，这时不写入，免得把那边的改动整张盖掉。
+ */
+export async function saveCard(id: string, card: CharacterCardV3, baseRev: string | undefined, nextRev: string): Promise<SaveResult> {
+  const stats = computeStats(card)
+  return db.transaction('rw', db.cards, async () => {
+    const current = await db.cards.get(id)
+    if (!current) return 'missing'
+    if (current.rev !== baseRev) return 'conflict'
+    await db.cards.put({ ...current, card, rev: nextRev, name: card.data.name, stats, updatedAt: Date.now() })
+    return 'saved'
   })
 }
 

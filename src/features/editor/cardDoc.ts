@@ -19,8 +19,17 @@ export const useCardDoc = createDocStore<CardDoc>((draft) => {
   syncLegacyMirror(draft.card as CharacterCardV3)
 })
 
-export function makeCardDoc(card: CharacterCardV3): CardDoc {
-  return { card, entryKeys: (card.data.character_book?.entries ?? []).map(() => uuid()) }
+/** 世界书条目的 key；重新载入同一份内容时传 prev，位置和 id 都没变的条目沿用原来的 key，正在看的条目不会跳走 */
+export function makeEntryKeys(book: Lorebook | undefined, prev?: { book: Lorebook | undefined; keys: string[] }): string[] {
+  return (book?.entries ?? []).map((entry, i) => {
+    const old = prev?.book?.entries[i]
+    return (old && old.id === entry.id && prev?.keys[i]) || uuid()
+  })
+}
+
+export function makeCardDoc(card: CharacterCardV3, prev?: CardDoc | null): CardDoc {
+  const book = card.data.character_book
+  return { card, entryKeys: makeEntryKeys(book, prev ? { book: prev.card.data.character_book, keys: prev.entryKeys } : undefined) }
 }
 
 export function updateCard(recipe: (draft: Draft<CardDoc>) => void, options?: UpdateOptions) {

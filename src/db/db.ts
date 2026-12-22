@@ -45,6 +45,8 @@ export interface CardScanTestData {
 export interface CardRecord {
   id: string
   card: CharacterCardV3
+  /** 内容版本号：每次写入 card 都换一个新的，编辑器据此发现这张卡在别处被改过；早期存的卡没有 */
+  rev?: string
   /** PNG 头像；从 JSON 导入或新建的卡可能没有 */
   avatar: Blob | null
   /** 冗余字段：角色名，用于搜索和排序 */
@@ -109,6 +111,8 @@ export interface LorebookRecord {
   id: string
   name: string
   book: Lorebook
+  /** 内容版本号，作用同 CardRecord.rev */
+  rev?: string
   note: string
   entryCount: number
   createdAt: number
