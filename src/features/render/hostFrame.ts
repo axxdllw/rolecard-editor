@@ -249,7 +249,8 @@ code {
 }
 br { display: block; margin: 2px 0; }
 a { color: inherit; }
-.TH-render iframe { display: block; width: 100%; border: 0; min-height: 40px; }
+/* 酒馆页面是 color-scheme: only light；宿主页是 dark，和前端界面不一致时浏览器会给 iframe 垫白底，透明背景就露白了 */
+.TH-render iframe { display: block; width: 100%; border: 0; min-height: 40px; color-scheme: light; }
 #rce-script-frames { display: none; }
 #rce-buttons { position: sticky; bottom: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: rgba(23, 23, 23, 0.94); border-top: 1px solid rgba(255, 255, 255, 0.08); }
 #rce-buttons[hidden] { display: none; }
