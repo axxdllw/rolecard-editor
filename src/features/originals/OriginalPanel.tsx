@@ -20,10 +20,11 @@ import { uuid } from '@/core/util/id'
 import type { CardOriginalRecord, CardSnapshotRecord } from '@/db/db'
 import { useLive } from '@/db/useLive'
 import { formatTime } from '@/lib/format'
+import { sameBlob } from '@/lib/image'
 import { useIsDesktop } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { updateCard } from '@/features/editor/cardDoc'
-import { originalAvatar, saveBaseline, setCardAvatar } from '@/services/originals'
+import { saveBaseline, setCardAvatar } from '@/services/originals'
 import { AUTO_KEEP, countSnapshots, deleteAutoSnapshots, deleteSnapshot, listSnapshots, renameSnapshot, saveSnapshot } from '@/services/snapshots'
 import { snapshotBeforeChange } from './autoSnapshot'
 import type { OriginalState } from './useOriginalState'
@@ -244,7 +245,7 @@ export function OriginalSheet({ open, onOpenChange, ...rest }: OriginalSheetProp
         <SheetHeader className="p-0">
           <SheetTitle>版本与对比</SheetTitle>
           <SheetDescription>
-            选一个版本和现在对比，改动可以单处还原，也可以整卡还原，都能撤销。整卡还原、AI 全部应用、批量替换之前会自动存一个版本。
+            选一个版本和现在对比，改动可以单处还原，也可以整卡还原，都能撤销。整卡还原、AI 全部应用、批量替换、覆盖导入、恢复备份之前会自动存一个版本。
           </SheetDescription>
         </SheetHeader>
         {/* 关闭时不挂载，免得每次编辑都在后台算差异 */}
@@ -281,14 +282,16 @@ function VersionSheetBody({ cardId, card, state, avatar, onAvatarChange }: Omit<
   const baseCard = base && !isOriginal ? base.card : null
   const snapshotChanges = useMemo(() => (baseCard ? compareCards(baseCard, deferredCard) : null), [baseCard, deferredCard])
   const changes = isOriginal ? originalChanges : snapshotChanges
-  const showAvatar = isOriginal && avatarChanged
+  // 这个版本的头像；undefined 表示没单独存（和现在的一样）
+  const originalAvatar = avatarChanged ? original?.avatar : undefined
+  const baseAvatar = isOriginal ? originalAvatar : snapshots?.find((s) => s.id === base?.key)?.avatar
+  const showAvatar = baseAvatar !== undefined && !sameBlob(baseAvatar, avatar)
   const total = (changes?.length ?? 0) + (showAvatar ? 1 : 0)
 
   const restoreAvatar = async () => {
-    if (!original) return
-    const blob = originalAvatar(original, avatar)
-    await setCardAvatar(cardId, blob)
-    onAvatarChange(blob)
+    if (baseAvatar === undefined) return
+    await setCardAvatar(cardId, baseAvatar)
+    onAvatarChange(baseAvatar)
   }
 
   const restoreAll = async () => {
@@ -296,13 +299,13 @@ function VersionSheetBody({ cardId, card, state, avatar, onAvatarChange }: Omit<
     const ok = await confirm({
       title: isOriginal ? '整卡还原到原件？' : `整卡还原到「${base.title}」？`,
       description: showAvatar
-        ? '卡片内容会变回原件（可以撤销）；头像也会换回原来的（头像不在撤销记录里）。还原前会自动存一个版本。'
+        ? `卡片内容会变回${isOriginal ? '原件' : '这个版本'}（可以撤销）；头像也会换回原来的（头像不在撤销记录里）。还原前会自动存一个版本。`
         : '卡片内容会变回这个版本，之后可以撤销。还原前会自动存一个版本。',
       confirmText: '还原',
       destructive: true,
     })
     if (!ok) return
-    snapshotBeforeChange(isOriginal ? '整卡还原到原件之前' : `还原到 ${base.title} 之前`)
+    snapshotBeforeChange(isOriginal ? '整卡还原到原件之前' : `还原到 ${base.title} 之前`, showAvatar ? avatar : undefined)
     // 还原后新存的自动版本排到最前面，固定选中刚还原到的这个版本，免得对比对象跳走
     setSelectedKey(base.key)
     const restored = structuredClone(base.card)
@@ -348,11 +351,11 @@ function VersionSheetBody({ cardId, card, state, avatar, onAvatarChange }: Omit<
               </Button>
             )}
           </div>
-          {showAvatar && original && (
+          {showAvatar && (
             <section className="flex flex-col gap-1.5">
               <h3 className="text-sm font-medium">头像</h3>
               <div className="flex items-center gap-3 rounded-lg border p-2">
-                <CardAvatar blob={original.avatar} name={card.data.name} className="h-15 w-10 rounded-md border" />
+                <CardAvatar blob={baseAvatar} name={card.data.name} className="h-15 w-10 rounded-md border" />
                 <span className="text-muted-foreground">→</span>
                 <CardAvatar blob={avatar} name={card.data.name} className="h-15 w-10 rounded-md border" />
                 <Button variant="ghost" size="sm" className="ml-auto" onClick={restoreAvatar}>

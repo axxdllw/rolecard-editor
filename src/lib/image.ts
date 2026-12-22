@@ -12,6 +12,13 @@ export function bytesToBlob(bytes: Uint8Array, type = 'image/png'): Blob {
   return new Blob([bytes.slice()], { type })
 }
 
+/** 两张头像是不是同一张：只比大小和类型，不逐字节读 */
+export function sameBlob(a: Blob | null, b: Blob | null): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return a.size === b.size && a.type === b.type
+}
+
 function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('图片转换失败'))), 'image/png')

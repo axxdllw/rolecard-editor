@@ -63,6 +63,7 @@ export function ConflictHost() {
           <Checkbox id="apply-all" checked={applyAll} onCheckedChange={(v) => setApplyAll(v === true)} />
           <Label htmlFor="apply-all">{pending?.similar ? '后面遇到相似的卡都这样处理' : '后面遇到同名卡都这样处理'}</Label>
         </div>
+        <p className="text-xs text-muted-foreground">覆盖原卡时，原来的内容会存成一个版本，在那张卡的「版本与对比」里可以找回。</p>
         <DialogFooter className="gap-2 sm:justify-between">
           <Button variant="ghost" onClick={() => choose('skip')}>
             跳过

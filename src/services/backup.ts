@@ -7,8 +7,8 @@ import { blobToBytes, bytesToBlob } from '@/lib/image'
 import { avatarFromPng } from './cards'
 
 const APP_ID = 'role-card-editor'
-// 2：加入卡的原件（originals）；3：加入助手对话；4：加入版本快照；恢复时兼容旧版本
-const BACKUP_VERSION = 4
+// 2：加入卡的原件（originals）；3：加入助手对话；4：加入版本快照；5：版本快照可以带头像；恢复时兼容旧版本
+const BACKUP_VERSION = 5
 
 interface BackupManifest {
   app: string
@@ -18,7 +18,8 @@ interface BackupManifest {
   lorebooks: LorebookRecord[]
   originals?: Array<Omit<CardOriginalRecord, 'avatar'> & { avatarFile: string | null }>
   assistantChats?: AssistantChatRecord[]
-  snapshots?: CardSnapshotRecord[]
+  /** avatarFile 没有这一项表示这个版本没存头像，null 表示当时没有头像 */
+  snapshots?: Array<Omit<CardSnapshotRecord, 'avatar'> & { avatarFile?: string | null }>
 }
 
 export async function exportBackup(): Promise<{ bytes: Uint8Array; cards: number; lorebooks: number }> {
@@ -49,6 +50,17 @@ export async function exportBackup(): Promise<{ bytes: Uint8Array; cards: number
     manifestOriginals.push({ ...rest, avatarFile })
   }
 
+  const manifestSnapshots: NonNullable<BackupManifest['snapshots']> = []
+  for (const { avatar, ...rest } of snapshots) {
+    if (avatar === undefined) {
+      manifestSnapshots.push(rest)
+      continue
+    }
+    const avatarFile = avatar ? `snapshots/${rest.id}.png` : null
+    if (avatar && avatarFile) files[avatarFile] = [await blobToBytes(avatar), { level: 0 }]
+    manifestSnapshots.push({ ...rest, avatarFile })
+  }
+
   const manifest: BackupManifest = {
     app: APP_ID,
     version: BACKUP_VERSION,
@@ -57,7 +69,7 @@ export async function exportBackup(): Promise<{ bytes: Uint8Array; cards: number
     lorebooks,
     originals: manifestOriginals,
     assistantChats,
-    snapshots,
+    snapshots: manifestSnapshots,
   }
   files['manifest.json'] = strToU8(JSON.stringify(manifest))
   return { bytes: zipSync(files), cards: cards.length, lorebooks: lorebooks.length }
@@ -86,6 +98,11 @@ export async function restoreBackup(bytes: Uint8Array, mode: RestoreMode): Promi
     avatar: avatarFile && files[avatarFile] ? bytesToBlob(files[avatarFile]) : null,
   }))
 
+  const snapshots: CardSnapshotRecord[] = (manifest.snapshots ?? []).map(({ avatarFile, ...rest }) => {
+    if (avatarFile === undefined) return rest
+    return { ...rest, avatar: avatarFile && files[avatarFile] ? bytesToBlob(files[avatarFile]) : null }
+  })
+
   await db.transaction('rw', [db.cards, db.lorebooks, db.originals, db.assistantChats, db.snapshots], async () => {
     if (mode === 'replace') {
       await db.cards.clear()
@@ -100,8 +117,8 @@ export async function restoreBackup(bytes: Uint8Array, mode: RestoreMode): Promi
     if (manifest.assistantChats?.length) {
       await db.assistantChats.bulkPut(manifest.assistantChats)
     }
-    if (manifest.snapshots?.length) {
-      await db.snapshots.bulkPut(manifest.snapshots)
+    if (snapshots.length) {
+      await db.snapshots.bulkPut(snapshots)
     }
   })
   return { cards: cards.length, lorebooks: manifest.lorebooks.length }

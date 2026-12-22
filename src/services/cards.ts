@@ -18,7 +18,7 @@ import { countTokens } from '@/lib/tokens'
 import { deleteAssistantChats } from './assistantChats'
 import { exportLorebookJson } from './lorebooks'
 import { copyOriginal, deleteOriginals, saveImportOriginal } from './originals'
-import { deleteSnapshotsOfCards } from './snapshots'
+import { deleteSnapshotsOfCards, snapshotBeforeReplace } from './snapshots'
 
 export function computeStats(card: CharacterCardV3): CardStats {
   const joined = constantPromptTexts(card).join('\n')
@@ -135,17 +135,22 @@ export async function findCardsByName(name: string): Promise<CardRecord[]> {
     .toArray()
 }
 
-/** 保存导入的卡；replaceId 有值时覆盖那张卡（保留它的本地标签和备注）。同时把导入的版本存为原件 */
+/**
+ * 保存导入的卡；replaceId 有值时覆盖那张卡（保留它的本地标签和备注，原来的内容先存成自动版本）。
+ * 同时把导入的版本存为原件。
+ */
 export async function addImportedCard(imported: ImportedCard, replaceId?: string): Promise<string> {
   const { parsed, avatar, fileName, sourceFormat } = imported
-  return db.transaction('rw', db.cards, db.originals, async () => {
+  return db.transaction('rw', db.cards, db.originals, db.snapshots, async () => {
     if (replaceId) {
       const existing = await db.cards.get(replaceId)
       if (existing) {
+        const nextAvatar = avatar ?? existing.avatar
+        await snapshotBeforeReplace(existing, { card: parsed.card, avatar: nextAvatar, original: parsed.card }, '覆盖导入之前')
         await db.cards.put({
           ...existing,
           card: parsed.card,
-          avatar: avatar ?? existing.avatar,
+          avatar: nextAvatar,
           name: parsed.card.data.name,
           sourceFormat,
           fileName,

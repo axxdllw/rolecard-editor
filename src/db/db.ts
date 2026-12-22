@@ -89,7 +89,8 @@ export interface CardOriginalRecord {
 }
 
 /**
- * 卡的版本快照：手动存的，或者大改之前自动存的。只存卡片数据，不存头像。
+ * 卡的版本快照：手动存的，或者大改之前自动存的。
+ * 一般只存卡片数据；覆盖导入、恢复备份会连头像一起换掉，这时才把原来的头像也存进来。
  */
 export interface CardSnapshotRecord {
   id: string
@@ -99,6 +100,8 @@ export interface CardSnapshotRecord {
   kind: 'manual' | 'auto'
   /** 手动存时用户起的名字（可以为空）；自动存时是原因，如“整卡还原前” */
   label: string
+  /** 当时的头像（null 表示当时没有头像）；没有这一项表示头像没变，不用存 */
+  avatar?: Blob | null
   createdAt: number
 }
 

@@ -60,8 +60,3 @@ export async function setCardAvatar(cardId: string, avatar: Blob | null): Promis
     await db.cards.update(cardId, { avatar, updatedAt: Date.now() })
   })
 }
-
-/** 原件的头像：没单独存过时就是卡当前的头像 */
-export function originalAvatar(original: CardOriginalRecord, currentAvatar: Blob | null): Blob | null {
-  return original.avatarSaved ? original.avatar : currentAvatar
-}
