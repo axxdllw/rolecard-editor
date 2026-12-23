@@ -610,15 +610,16 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
         <button type="button" class="gal-tab is-on" role="tab" aria-selected="true" aria-controls="shot-0" id="tab-0" data-shot="0"><span class="gal-no">01</span>角色编辑</button>
         <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-1" id="tab-1" data-shot="1"><span class="gal-no">02</span>卡库</button>
         <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-2" id="tab-2" data-shot="2"><span class="gal-no">03</span>世界书</button>
-        <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-3" id="tab-3" data-shot="3"><span class="gal-no">04</span>触发模拟</button>
-        <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-4" id="tab-4" data-shot="4"><span class="gal-no">05</span>版本对比</button>
-        <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-5" id="tab-5" data-shot="5"><span class="gal-no">06</span>AI 助手</button>
-        <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-6" id="tab-6" data-shot="6"><span class="gal-no">07</span>小说转卡</button>
+        <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-3" id="tab-3" data-shot="3"><span class="gal-no">04</span>前端卡预览</button>
+        <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-4" id="tab-4" data-shot="4"><span class="gal-no">05</span>触发模拟</button>
+        <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-5" id="tab-5" data-shot="5"><span class="gal-no">06</span>版本对比</button>
+        <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-6" id="tab-6" data-shot="6"><span class="gal-no">07</span>AI 助手</button>
+        <button type="button" class="gal-tab" role="tab" aria-selected="false" aria-controls="shot-7" id="tab-7" data-shot="7"><span class="gal-no">08</span>小说转卡</button>
       </div>
 
       <div class="gal-stage">
         <div class="gal-head">
-          <span class="gal-meta"><b id="gal-idx">01 / 07</b><span id="gal-label">角色编辑</span></span>
+          <span class="gal-meta"><b id="gal-idx">01 / 08</b><span id="gal-label">角色编辑</span></span>
           <div class="gal-ctrl">
             <button type="button" class="gal-nav" id="gal-prev" aria-label="上一张">←</button>
             <button type="button" class="gal-nav" id="gal-next" aria-label="下一张">→</button>
@@ -656,6 +657,16 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
         </figure>
 
         <figure class="shot-pane" id="shot-3" role="tabpanel" aria-labelledby="tab-3">
+          <a class="shot-link" href="./screenshots/preview-code.webp" target="_blank" rel="noopener" title="在新标签打开原图">
+            <img src="./screenshots/preview-code.webp" alt="前端卡预览界面：左边改状态栏的 HTML 代码，右边实时显示开场白和状态栏效果" width="1440" height="900" loading="lazy" decoding="async" />
+          </a>
+          <figcaption class="shot-cap">
+            <span>左边改代码，右边马上看到效果；状态栏、酒馆助手脚本和 MVU 变量都能跑，还能模拟聊几轮。<a class="shot-raw" href="#preview">看改动演示 ↓</a></span>
+            <a class="shot-raw" href="./screenshots/preview-code.webp" target="_blank" rel="noopener">新标签看原图 ↗</a>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-pane" id="shot-4" role="tabpanel" aria-labelledby="tab-4">
           <a class="shot-link" href="./screenshots/simulate.webp" target="_blank" rel="noopener" title="在新标签打开原图">
             <img src="./screenshots/simulate.webp" alt="世界书触发模拟界面：按酒馆 1.16 规则推演每轮触发条目，展示命中关键词与递归来源" width="1440" height="900" loading="lazy" decoding="async" />
           </a>
@@ -665,7 +676,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
           </figcaption>
         </figure>
 
-        <figure class="shot-pane" id="shot-4" role="tabpanel" aria-labelledby="tab-4">
+        <figure class="shot-pane" id="shot-5" role="tabpanel" aria-labelledby="tab-5">
           <a class="shot-link" href="./screenshots/diff.webp" target="_blank" rel="noopener" title="在新标签打开原图">
             <img src="./screenshots/diff.webp" alt="版本对比界面：选导入原件或历史版本和现在的内容对比，支持单处或整卡还原" width="1440" height="900" loading="lazy" decoding="async" />
           </a>
@@ -675,7 +686,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
           </figcaption>
         </figure>
 
-        <figure class="shot-pane" id="shot-5" role="tabpanel" aria-labelledby="tab-5">
+        <figure class="shot-pane" id="shot-6" role="tabpanel" aria-labelledby="tab-6">
           <a class="shot-link" href="./screenshots/assistant.webp" target="_blank" rel="noopener" title="在新标签打开原图">
             <img src="./screenshots/assistant.webp" alt="AI 助手侧栏界面：结合当前角色卡内容对话、润色扩写，改动先对比再确认采用" width="1440" height="900" loading="lazy" decoding="async" />
           </a>
@@ -685,7 +696,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
           </figcaption>
         </figure>
 
-        <figure class="shot-pane" id="shot-6" role="tabpanel" aria-labelledby="tab-6">
+        <figure class="shot-pane" id="shot-7" role="tabpanel" aria-labelledby="tab-7">
           <a class="shot-link" href="./screenshots/novel.webp" target="_blank" rel="noopener" title="在新标签打开原图">
             <img src="./screenshots/novel.webp" alt="小说转卡界面：导入电子书选定章节与时间点，整理人物、地点和事件生成角色卡或世界卡" width="1440" height="900" loading="lazy" decoding="async" />
           </a>
