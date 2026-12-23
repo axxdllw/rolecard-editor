@@ -5,7 +5,7 @@
  * - 思考模型返回的 thought: true 片段不计入正文结果。
  * - 模型列表只保留支持 generateContent 的模型，并统一去掉 models/ 前缀。
  */
-import { extractErrorMessage, httpError, networkError } from '../errors'
+import { extractErrorMessage, httpError, networkError, readJson } from '../errors'
 import { aiFetch } from '../http'
 import { readSse } from '../sse'
 import {
@@ -170,7 +170,7 @@ export const geminiProvider: AiProvider = {
 
       return { text: full, finishReason: finishReason ?? 'stop', rawFinishReason }
     } catch (error) {
-      throw networkError(error)
+      throw networkError(error, url)
     }
   },
 
@@ -196,7 +196,7 @@ export const geminiProvider: AiProvider = {
           throw httpError(response.status, text)
         }
 
-        const payload = (await response.json()) as GeminiModelListResponse
+        const payload = (await readJson(response)) as GeminiModelListResponse
         if (Array.isArray(payload.models)) {
           for (const item of payload.models) {
             if (!item || typeof item !== 'object') continue
@@ -221,7 +221,7 @@ export const geminiProvider: AiProvider = {
 
       return ids
     } catch (error) {
-      throw networkError(error)
+      throw networkError(error, base)
     }
   },
 }

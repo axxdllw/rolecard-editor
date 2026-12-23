@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { listModels, streamChat } from '@/core/ai/client'
 import { AiError, DEFAULT_BASE_URL, type AiProfile, type AiProviderKind, type ReasoningEffort } from '@/core/ai/types'
+import { IS_DESKTOP } from '@/features/about/updates'
 import { PROVIDER_LABELS, useAiSettings } from '@/lib/aiSettings'
 import { cn } from '@/lib/utils'
 
@@ -234,7 +235,9 @@ export function AiSettingsPanel() {
         </DropdownMenu>
       </div>
       <p className="text-xs text-muted-foreground">
-        API key 只保存在这个浏览器里，不会进备份文件；请求由浏览器直接发到你填的接口地址。有些接口不允许浏览器直接访问（跨域），连不上时可以换一个支持跨域的中转地址。
+        {IS_DESKTOP
+          ? 'API key 只保存在这台电脑上，不会进备份文件；请求由应用直接发到你填的接口地址。'
+          : 'API key 只保存在这个浏览器里，不会进备份文件；请求由浏览器直接发到你填的接口地址。有些接口不允许浏览器直接访问（跨域），连不上时可以改用桌面版，或换一个支持跨域的中转地址。'}
       </p>
     </div>
   )

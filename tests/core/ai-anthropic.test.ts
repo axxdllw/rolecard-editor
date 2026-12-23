@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setAiFetch, setAiRuntime } from '../../src/core/ai/http'
 import { anthropicBaseUrl, anthropicProvider } from '../../src/core/ai/providers/anthropic'
 import { AiError, type AiProfile } from '../../src/core/ai/types'
 
@@ -44,6 +45,8 @@ function mockFetch(response: () => Response): Captured[] {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  setAiRuntime('web')
+  setAiFetch((input, init) => fetch(input, init))
 })
 
 describe('Anthropic 格式适配器', () => {
@@ -103,5 +106,14 @@ describe('Anthropic 格式适配器', () => {
     expect(error).toBeInstanceOf(AiError)
     expect((error as AiError).kind).toBe('auth')
     expect((error as AiError).message).toContain('invalid x-api-key')
+  })
+
+  it('桌面版连不上时显示真正的原因，而不是 SDK 包装的 Connection error', async () => {
+    setAiRuntime('native')
+    setAiFetch(() => Promise.reject('error sending request for url'))
+    const error = await anthropicProvider.listModels(profile({ baseUrl: 'http://1.2.3.4:3000' })).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(AiError)
+    expect((error as AiError).kind).toBe('network')
+    expect((error as AiError).message).toContain('error sending request for url')
   })
 })

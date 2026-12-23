@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setAiFetch, setAiRuntime } from '../../src/core/ai/http'
 import { geminiProvider } from '../../src/core/ai/providers/gemini'
 import { openaiProvider } from '../../src/core/ai/providers/openai'
 import { readSse, type SseEvent } from '../../src/core/ai/sse'
@@ -78,6 +79,8 @@ function makeGeminiProfile(overrides: Partial<AiProfile> = {}): AiProfile {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  setAiRuntime('web')
+  setAiFetch((input, init) => fetch(input, init))
 })
 
 describe('readSse', () => {
@@ -315,6 +318,50 @@ describe('openaiProvider', () => {
     expect(calls[0].init?.method).toBe('GET')
     expect(calls[0].init?.headers).toEqual({ Authorization: 'Bearer sk-test-key' })
     expect(models).toEqual(['gpt-4o', 'deepseek-chat'])
+  })
+
+  it('listModels 收到网页（地址漏填 /v1）时提示检查地址，不误报成连不上', async () => {
+    stubFetch(() => new Response('<!doctype html><title>New API</title>', { status: 200, headers: { 'Content-Type': 'text/html' } }))
+
+    const error = await catchAiError(openaiProvider.listModels(makeOpenAiProfile({ baseUrl: 'https://proxy.example.com' })))
+
+    expect(error.kind).toBe('bad_output')
+    expect(error.message).toContain('/v1')
+    expect(error.message).not.toContain('跨域')
+  })
+})
+
+describe('连不上接口时的提示', () => {
+  const listError = (baseUrl: string) => catchAiError(openaiProvider.listModels(makeOpenAiProfile({ baseUrl })))
+  const failToFetch = () =>
+    stubFetch(() => {
+      throw new TypeError('Failed to fetch')
+    })
+
+  it('网页版：提示可能是跨域，可以改用桌面版', async () => {
+    failToFetch()
+    const error = await listError('http://1.2.3.4:3000/v1')
+    expect(error.kind).toBe('network')
+    expect(error.message).toContain('跨域')
+    expect(error.message).toContain('桌面版')
+  })
+
+  it('https 网页版：http:// 接口提示被浏览器拦截，本机地址和 https 接口除外', async () => {
+    failToFetch()
+    setAiRuntime('https-web')
+    expect((await listError('http://1.2.3.4:3000/v1')).message).toContain('拦截 http://')
+    for (const url of ['https://proxy.example.com/v1', 'http://127.0.0.1:8317/v1', 'http://localhost:11434/v1', 'http://[::1]:8317/v1']) {
+      expect((await listError(url)).message).toContain('跨域')
+    }
+  })
+
+  it('桌面版：不提跨域，显示原生请求给出的原因（Tauri 抛出的是字符串）', async () => {
+    setAiRuntime('native')
+    setAiFetch(() => Promise.reject('error sending request for url (http://1.2.3.4:3000/v1/models)'))
+    const error = await listError('http://1.2.3.4:3000/v1')
+    expect(error.kind).toBe('network')
+    expect(error.message).not.toContain('跨域')
+    expect(error.message).toContain('error sending request')
   })
 })
 

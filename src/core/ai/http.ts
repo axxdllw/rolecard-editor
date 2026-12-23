@@ -11,3 +11,19 @@ export const aiFetch: typeof fetch = (input, init) => current(input, init)
 export function setAiFetch(impl: typeof fetch) {
   current = impl
 }
+
+/**
+ * 请求从哪里发出，决定连不上时怎么提示用户：
+ * - web：网页版，可能遇到跨域
+ * - https-web：用 https 打开的网页版，除了跨域，浏览器还会拦截 http:// 的接口
+ * - native：桌面版原生 HTTP，没有这些限制
+ */
+export type AiRuntime = 'web' | 'https-web' | 'native'
+
+let runtime: AiRuntime = 'web'
+
+export const aiRuntime = (): AiRuntime => runtime
+
+export function setAiRuntime(value: AiRuntime) {
+  runtime = value
+}

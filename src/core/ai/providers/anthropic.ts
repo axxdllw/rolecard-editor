@@ -101,16 +101,16 @@ async function consumeEvents(events: AsyncIterable<StreamEvent>, request: AiRequ
   return { text: full, finishReason: mapStopReason(stopReason ?? 'end_turn'), rawFinishReason: stopReason ?? undefined }
 }
 
-async function toAiError(error: unknown): Promise<AiError> {
+async function toAiError(error: unknown, profile: AiProfile): Promise<AiError> {
   if (error instanceof AiError) return error
   if (isAbortError(error)) return new AiError('aborted', '已取消')
   const { APIError, APIUserAbortError, APIConnectionError } = await import('@anthropic-ai/sdk')
   if (error instanceof APIUserAbortError) return new AiError('aborted', '已取消')
-  if (error instanceof APIConnectionError) return networkError(error)
+  if (error instanceof APIConnectionError) return networkError(error, anthropicBaseUrl(profile))
   if (error instanceof APIError && typeof error.status === 'number') {
     return httpError(error.status, JSON.stringify(error.error ?? { message: error.message }))
   }
-  return networkError(error)
+  return networkError(error, anthropicBaseUrl(profile))
 }
 
 export const anthropicProvider: AiProvider = {
@@ -135,7 +135,7 @@ export const anthropicProvider: AiProvider = {
           : await client.messages.create({ ...base, stream: true }, { signal: request.signal })
       return await consumeEvents(events, request)
     } catch (error) {
-      throw await toAiError(error)
+      throw await toAiError(error, profile)
     }
   },
 
@@ -146,7 +146,7 @@ export const anthropicProvider: AiProvider = {
       for await (const model of client.models.list({ limit: 100 }, { signal })) ids.push(model.id)
       return ids
     } catch (error) {
-      throw await toAiError(error)
+      throw await toAiError(error, profile)
     }
   },
 }

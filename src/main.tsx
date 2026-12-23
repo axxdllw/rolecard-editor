@@ -2,10 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { setAiFetch } from './core/ai/http'
+import { setAiFetch, setAiRuntime } from './core/ai/http'
 
 if (import.meta.env.TAURI_ENV_PLATFORM) {
   // 桌面版 AI 请求走原生 HTTP，绕开中转站的跨域限制
+  setAiRuntime('native')
   setAiFetch(async (input, init) => {
     const { fetch: nativeFetch } = await import('@tauri-apps/plugin-http')
     return nativeFetch(input, init)
@@ -22,6 +23,8 @@ if (import.meta.env.TAURI_ENV_PLATFORM) {
     },
     true,
   )
+} else if (location.protocol === 'https:') {
+  setAiRuntime('https-web')
 }
 
 createRoot(document.getElementById('root')!).render(

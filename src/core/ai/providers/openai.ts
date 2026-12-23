@@ -5,7 +5,7 @@
  * - 不传 temperature，使用服务端或模型默认值；也不传 stream_options，避免部分中转站报错。
  * - 思考模型返回的 delta.reasoning_content 不会混入正文结果。
  */
-import { extractErrorMessage, httpError, networkError } from '../errors'
+import { extractErrorMessage, httpError, networkError, readJson } from '../errors'
 import { aiFetch } from '../http'
 import { readSse } from '../sse'
 import {
@@ -153,7 +153,7 @@ export const openaiProvider: AiProvider = {
 
       return { text: full, finishReason: finishReason ?? 'stop', rawFinishReason }
     } catch (error) {
-      throw networkError(error)
+      throw networkError(error, url)
     }
   },
 
@@ -173,7 +173,7 @@ export const openaiProvider: AiProvider = {
         throw httpError(response.status, text)
       }
 
-      const payload = (await response.json()) as OpenAiModelListResponse
+      const payload = (await readJson(response, '检查接口地址，一般要填到 /v1 为止')) as OpenAiModelListResponse
       if (!Array.isArray(payload.data)) return []
 
       const ids: string[] = []
@@ -185,7 +185,7 @@ export const openaiProvider: AiProvider = {
       }
       return ids
     } catch (error) {
-      throw networkError(error)
+      throw networkError(error, url)
     }
   },
 }
